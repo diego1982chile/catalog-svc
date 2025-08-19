@@ -1,0 +1,34 @@
+[
+  {
+    "name": "Sopas",
+    "description": "Calientes y reconfortantes."
+  },
+  {
+    "name": "Ensaladas",
+    "description": "Frescas y saludables."
+  },
+  {
+    "name": "Carnes",
+    "description": "Carnes rojas y blancas preparadas."
+  },
+  {
+    "name": "Pastas",
+    "description": "Variedad de recetas italianas."
+  },
+  {
+    "name": "Tortas",
+    "description": "Tortas y pasteles dulces."
+  },
+  {
+    "name": "Helados",
+    "description": "Frios y refrescantes."
+  },
+  {
+    "name": "Jugos Naturales",
+    "description": "Jugos preparados al momento."
+  },
+  {
+    "name": "Infusiones",
+    "description": "Cafés, tés y más."
+  }
+]

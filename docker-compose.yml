@@ -1,0 +1,19 @@
+version: '3.8'
+services:
+  catalog-svc:
+    #image: dpe-admin:latest
+    build:
+      context: .
+      dockerfile: src/main/docker/Dockerfile.jvm
+    container_name: container_catalog-svc
+    ports:
+      - "9092:8080"
+      - "8011:8000"
+    environment:
+      JAVA_DEBUG: "true"
+      JAVA_DEBUG_PORT: "*:8000"
+      TOKEN_SERVICE_URL: ${TOKEN_SERVICE_URL}
+      JWT_ISSUER: ${JWT_ISSUER}
+      IMAGE_SERVICE_CLIENT_ID: ${IMAGE_SERVICE_CLIENT_ID}
+    volumes:
+      - ${PWD}/db/catalog.db:/deployments/catalog.db

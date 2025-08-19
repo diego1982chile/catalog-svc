@@ -1,0 +1,22 @@
+[
+  {
+    "name": "Entradas",
+    "description": "Platos ligeros para comenzar la comida.",
+    "active": true
+  },
+  {
+    "name": "Platos Principales",
+    "description": "Comidas sustanciosas y completas.",
+    "active": true
+  },
+  {
+    "name": "Postres",
+    "description": "Dulces y frutas para finalizar.",
+    "active": true
+  },
+  {
+    "name": "Bebidas",
+    "description": "Bebidas frías y calientes para acompañar.",
+    "active": true
+  }
+]
