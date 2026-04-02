@@ -91,8 +91,8 @@ public class ProductsView extends VerticalLayout { // implements BeforeEnterObse
                     sidebar.close();
                 },
                 () -> {
-                    productForm.cancelProduct();
-                    infiniteScroller.resetScroller();
+                    //productForm.cancelProduct();
+                    //infiniteScroller.resetScroller();
                 },
                 productForm.createForm(selectedProduct));
 

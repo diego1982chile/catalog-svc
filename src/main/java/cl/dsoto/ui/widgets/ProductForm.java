@@ -18,6 +18,8 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.editor.Editor;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -35,12 +37,15 @@ import com.vaadin.flow.data.binder.Result;
 import com.vaadin.flow.data.binder.ValueContext;
 import com.vaadin.flow.data.converter.Converter;
 import com.vaadin.flow.data.provider.ListDataProvider;
+import com.vaadin.flow.server.StreamResource;
+import com.vaadin.flow.theme.lumo.LumoUtility;
 import com.vaadin.quarkus.annotation.UIScoped;
 import jakarta.annotation.PostConstruct;
 import jakarta.inject.Inject;
 import org.apache.commons.lang3.SerializationUtils;
 import org.jboss.logging.Logger;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -375,7 +380,6 @@ public class ProductForm extends FormLayout {
 
         thumbnails = new Grid<Thumbnail>();
 
-        thumbnails.addColumn(Thumbnail::getName).setWidth("90%");
         thumbnails.addComponentColumn(thumbnail -> {
             Button deleteButton = new Button(new Icon(VaadinIcon.TRASH), click -> {
                 product.getThumbnails().remove(thumbnail);
@@ -384,8 +388,36 @@ public class ProductForm extends FormLayout {
             deleteButton.addClassName("delete-button");
             return deleteButton;
         }).setWidth("10%");
+        //thumbnails.addColumn(Thumbnail::getName).setWidth("90%");
+        thumbnails.addComponentColumn(thumbnail -> {
+            StreamResource resource = new StreamResource(
+                    thumbnail.getName() + ".png",
+                    () -> new ByteArrayInputStream(thumbnail.getImage())
+            );
+            Image image = new Image(resource, "thumbnail");
+            image.setWidth("200px");   // ajusta el tamaño a gusto
+            image.setHeight("200px");
+            image.getStyle().set("object-fit", "cover");
+
+            // Envolvemos la imagen en un Div para aplicar clases de estilo
+            Div container = new Div(image);
+            container.addClassNames(
+                    LumoUtility.Display.FLEX,
+                    LumoUtility.FlexDirection.COLUMN,
+                    LumoUtility.Border.ALL,
+                    LumoUtility.BorderColor.CONTRAST_10,
+                    LumoUtility.BorderRadius.SMALL,
+                    LumoUtility.BoxShadow.SMALL,
+                    LumoUtility.Padding.SMALL,
+                    LumoUtility.Background.CONTRAST_5
+            );
+
+            return container;
+        }).setWidth("90%");
+
         thumbnails.getStyle().set("width", "100%");
-        thumbnails.getStyle().set("height", "100px");
+        thumbnails.getStyle().set("height", "300px");
+        thumbnails.getHeaderRows().clear();
 
         MultiFileMemoryBuffer buffer = new MultiFileMemoryBuffer();
         upload = new Upload(buffer);
@@ -428,7 +460,7 @@ public class ProductForm extends FormLayout {
 
         // Stretch the username field over 2 columns
         // Stretch the username field over 2 columns
-        //setColspan(sku, 2);
+        setColspan(sku, 2);
         setColspan(category, 2);
         setColspan(subcategory, 2);
         setColspan(description, 2);
@@ -441,7 +473,7 @@ public class ProductForm extends FormLayout {
 
         //add(sku, name , description, horizontalLayout, prices, thumbnailLayout, upload, buttonLayout);
 
-        return new Component[] {category, subcategory, name, description, horizontalLayout, prices, thumbnails, upload};
+        return new Component[] {sku, category, subcategory, name, description, horizontalLayout, prices, thumbnails, upload};
     }
 
 

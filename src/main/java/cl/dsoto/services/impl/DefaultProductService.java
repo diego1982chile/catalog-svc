@@ -17,6 +17,7 @@ import cl.dsoto.services.ProductService;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -51,7 +52,7 @@ public class DefaultProductService implements ProductService {
 
     @Override
     public List<Product> getAllProducts() {
-        return productRepository.findAll();
+        return productRepository.findAll().subList(0, 10);
     }
 
     @Override
@@ -132,6 +133,7 @@ public class DefaultProductService implements ProductService {
                 .subtotal(productImportDTO.getPrice())
                 .tax(productImportDTO.getPrice().multiply(BigDecimal.valueOf(0.1)))
                 .total(productImportDTO.getPrice().multiply(BigDecimal.valueOf(1.1)))
+                .valid(true)
                 .build()));
 
         String sku = String.format("%02d", categoryRepository.findByName(categoryName).get().getId());
@@ -142,10 +144,6 @@ public class DefaultProductService implements ProductService {
         sku = sku + String.format("%03d", countSkus);
 
         p.setSku(sku);
-
-        Price price = new Price();
-        price.setSubtotal(productImportDTO.getPrice());
-        p.setPrices(List.of(price));
 
         return p;
     }
@@ -175,6 +173,15 @@ public class DefaultProductService implements ProductService {
 
         // Retrieve page of entries (sku, date, name) based on filter criteria
         return productCriteria.retrieveProducts(filter, pageable).getContent();
+    }
+
+    @Transactional
+    @Override
+    public Page<Product> getProductsPaginated(ProductFilter filter, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").ascending());
+
+        // Retrieve page of entries (sku, date, name) based on filter criteria
+        return productCriteria.retrieveProducts(filter, pageable);
     }
 
     @Override

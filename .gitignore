@@ -48,6 +48,7 @@ nb-configuration.xml
 
 # key-pairs
 *.pem
+*.jks
 
 ### Vaadin / Frontend
 node_modules/
@@ -63,3 +64,4 @@ src/main/frontend/generated/
 
 ### Build outputs
 dist/
+

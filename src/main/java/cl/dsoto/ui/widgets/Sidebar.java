@@ -1,5 +1,6 @@
 package cl.dsoto.ui.widgets;
 
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.quarkus.annotation.UIScoped;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.HasEnabled;
@@ -103,10 +104,18 @@ public class Sidebar extends Section implements HasEnabled, HasTheme {
     }
 
     private void createContent() {
+// Contenedor scrollable
+        Div scrollableContent = new Div();
+        scrollableContent.setSizeFull(); // ocupa todo el espacio disponible
+        scrollableContent.getStyle().set("overflow", "auto");
+        scrollableContent.getStyle().set("flex-grow", "1");
+
         this.content = new FormLayout();
-        this.content.addClassNames(LumoUtility.Flex.GROW, LumoUtility.Padding.Bottom.MEDIUM, LumoUtility.Padding.Horizontal.LARGE, LumoUtility.Padding.Top.SMALL);
-        //this.content.setFlexDirection(Layout.FlexDirection.COLUMN);
-        add(this.content);
+        this.content.addClassNames(LumoUtility.Padding.Bottom.MEDIUM, LumoUtility.Padding.Horizontal.LARGE, LumoUtility.Padding.Top.SMALL);
+
+        scrollableContent.add(this.content);
+
+        add(scrollableContent);
     }
 
     private void createFooter() {

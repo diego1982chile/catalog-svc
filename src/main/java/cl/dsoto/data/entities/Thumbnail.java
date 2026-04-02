@@ -28,4 +28,6 @@ public class Thumbnail implements Serializable {
     private String name;
 
     byte[] image;
+
+    private String imageBase64;
 }

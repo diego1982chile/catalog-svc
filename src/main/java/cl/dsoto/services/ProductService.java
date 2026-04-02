@@ -4,6 +4,7 @@ package cl.dsoto.services;
 import cl.dsoto.criteria.filters.ProductFilter;
 import cl.dsoto.data.entities.Product;
 import cl.dsoto.model.ProductImportDTO;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 
 import java.util.List;
@@ -28,6 +29,8 @@ public interface ProductService {
     public Optional<Product> getProduct(String id);
 
     public List<Product> getProducts(ProductFilter filter, int page, int size);
+
+    public Page<Product> getProductsPaginated(ProductFilter filter, int page, int size);
 
     Stream<String> findSkus(PageRequest pageRequest, String filter);
 
