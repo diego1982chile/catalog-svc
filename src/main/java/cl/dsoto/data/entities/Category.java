@@ -35,6 +35,7 @@ public class Category implements Serializable {
 
     String description;
 
+    @Builder.Default
     boolean active = true;
 
     @JsonCreator
