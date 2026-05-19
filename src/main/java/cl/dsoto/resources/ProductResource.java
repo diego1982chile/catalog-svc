@@ -17,8 +17,6 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.Response;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 
 import java.util.List;
 
@@ -53,28 +51,21 @@ public class ProductResource {
     }
 
     @POST
-    public PageResponse searchProducts(PageRequest pageRequest) {
+    public Response searchProducts(PageRequest pageRequest) {
+        if (pageRequest == null) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
+
         try {
-            Pageable pageable = org.springframework.data.domain.PageRequest.of(pageRequest.getPage(), pageRequest.getFetchSize(), Sort.by("id").ascending());
-
-            // Si viene especificado el ordenamiento, setear esta información en la búsqueda
-            if(pageRequest.getSort() != null) {
-                if(pageRequest.getSortDir().equalsIgnoreCase("asc")) {
-                    pageable = org.springframework.data.domain.PageRequest.of(pageRequest.getPage(), pageRequest.getFetchSize(), Sort.by(pageRequest.getSort()).ascending());
-                } else {
-                    pageable = org.springframework.data.domain.PageRequest.of(pageRequest.getPage(), pageRequest.getFetchSize(), Sort.by(pageRequest.getSort()).descending());
-                }
-            }
-
             Page<Product> results = productService.getProductsPaginated(publicFilter(pageRequest.getFilter()),
-                    pageable.getPageNumber(), pageable.getPageSize());
+                    normalizePage(pageRequest.getPage()), normalizeSize(pageRequest.getFetchSize()));
 
-            return toPageResponse(results);
+            return Response.ok(toPageResponse(results)).build();
         }
         catch (Exception e) {
             Log.error(e.getMessage());
         }
-        return null;
+        return Response.serverError().build();
     }
 
     private ProductFilter publicFilter(String filter) {
