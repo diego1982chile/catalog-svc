@@ -23,6 +23,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
 import java.math.BigDecimal;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -83,13 +84,7 @@ public class DefaultProductService implements ProductService {
 
             return productRepository.save(previous);
         } else {
-            String sku = String.format("%02d", managedCategory.getId());
-            sku = sku + String.format("%02d", managedSubcategory.getId());
-            Long countSkus = productRepository.countSkusBySubcategory(managedCategory.getId(), managedSubcategory.getId());
-            countSkus++;
-            sku = sku + String.format("%03d", countSkus);
-
-            product.setSku(sku);
+            product.setSku(generateSku(product.getName(), managedCategory, managedSubcategory));
             product.setActive(true);
 
             for (Price price : product.getPrices()) {
@@ -136,16 +131,57 @@ public class DefaultProductService implements ProductService {
                 .valid(true)
                 .build()));
 
-        String sku = String.format("%02d", categoryRepository.findByName(categoryName).get().getId());
-        sku = sku + String.format("%02d", subcategoryRepository.findByName(subcategoryName).get().getId());
-        Long countSkus = productRepository.countSkusBySubcategory(categoryRepository.findByName(categoryName).get().getId(),
-                subcategoryRepository.findByName(subcategoryName).get().getId());
-        countSkus++;
-        sku = sku + String.format("%03d", countSkus);
-
-        p.setSku(sku);
+        p.setSku(generateSku(p.getName(), p.getCategory(), p.getSubcategory()));
 
         return p;
+    }
+
+    private String generateSku(String productName, Category category, Subcategory subcategory) {
+        String prefix = String.format("%02d%02d", category.getId(), subcategory.getId());
+        String nameCode = encodeName(productName);
+        String candidate = prefix + nameCode;
+
+        if (!productRepository.existsById(candidate)) {
+            return candidate;
+        }
+
+        for (int suffix = 1; suffix <= 99; suffix++) {
+            candidate = prefix + nameCode.substring(0, 6) + String.format("%02d", suffix);
+            if (!productRepository.existsById(candidate)) {
+                return candidate;
+            }
+        }
+
+        throw new IllegalStateException("No hay SKUs disponibles para el producto: " + productName);
+    }
+
+    /*
+     * Encodes the first 4 normalized letters as fixed-width alphabet positions.
+     *
+     * Examples:
+     * - "mouse" -> M O U S -> 13 15 21 19 -> "13152119"
+     * - "café"  -> C A F E -> 03 01 06 05 -> "03010605"
+     * - "TV"    -> T V _ _ -> 20 22 00 00 -> "20220000"
+     *
+     * This keeps SKU length stable while preserving a visible relationship with
+     * the product name. It is not globally unique by itself, so generateSku()
+     * checks the repository and reserves suffix variants when needed.
+     */
+    private String encodeName(String productName) {
+        String normalized = Normalizer.normalize(Optional.ofNullable(productName).orElse(""), Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toUpperCase()
+                .replaceAll("[^A-Z]", "");
+
+        StringBuilder code = new StringBuilder();
+        for (int i = 0; i < 4; i++) {
+            if (i < normalized.length()) {
+                code.append(String.format("%02d", normalized.charAt(i) - 'A' + 1));
+            } else {
+                code.append("00");
+            }
+        }
+        return code.toString();
     }
 
     @Transactional
