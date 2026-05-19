@@ -94,16 +94,41 @@ public class ProductsImportView extends VerticalLayout {
     }
 
     private void saveValidProducts() {
+        SaveSummary summary = saveProducts(importList);
 
-        for (ProductImportDTO productImportDTO : importList.stream().filter(ProductImportDTO::isValid).toList()) {
-            Product product = productService.map(productImportDTO);
-            productService.saveProduct(product);
+        if (summary.failures() > 0) {
+            importList.removeIf(ProductImportDTO::isValid);
+            previewGrid.setItems(importList);
+            saveButton.setEnabled(importList.stream().anyMatch(ProductImportDTO::isValid));
+            Notification.show(summary.successes() + " productos guardados, " + summary.failures() + " fallaron");
+            return;
         }
 
-        Notification.show(importList.stream().filter(ProductImportDTO::isValid).toList().size() + " productos guardados exitosamente");
+        Notification.show(summary.successes() + " productos guardados exitosamente");
         previewGrid.setItems(Collections.emptyList());
         importList.clear();
         saveButton.setEnabled(false);
+    }
+
+    SaveSummary saveProducts(List<ProductImportDTO> products) {
+        int successes = 0;
+        int failures = 0;
+
+        for (ProductImportDTO productImportDTO : products.stream().filter(ProductImportDTO::isValid).toList()) {
+            try {
+                Product product = productService.map(productImportDTO);
+                productService.saveProduct(product);
+                successes++;
+            } catch (Exception e) {
+                productImportDTO.setValidationError("Save failed: " + e.getMessage());
+                failures++;
+            }
+        }
+
+        return new SaveSummary(successes, failures);
+    }
+
+    record SaveSummary(int successes, int failures) {
     }
 
     static ProductImportDTO parseImportLine(String line) {
