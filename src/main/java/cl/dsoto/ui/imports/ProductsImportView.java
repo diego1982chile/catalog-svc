@@ -3,12 +3,9 @@ package cl.dsoto.ui.imports;
 import cl.dsoto.data.entities.Price;
 import cl.dsoto.data.entities.Product;
 import cl.dsoto.model.ProductImportDTO;
-import cl.dsoto.services.CategoryService;
 import cl.dsoto.services.ProductService;
-import cl.dsoto.services.SubcategoryService;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.upload.SucceededEvent;
@@ -27,21 +24,12 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 @UIScoped
 public class ProductsImportView extends VerticalLayout {
 
     @Inject
     private ProductService productService;
-
-    @Inject
-    private CategoryService categoryService;
-
-    @Inject
-    private SubcategoryService subcategoryService;
-
-    Product selectedProduct;
 
     private Upload upload;
     private MemoryBuffer buffer;
@@ -63,7 +51,7 @@ public class ProductsImportView extends VerticalLayout {
         previewGrid = new Grid<>(ProductImportDTO.class, false);
         previewGrid.addColumn(ProductImportDTO::getCategory).setHeader("Category");
         previewGrid.addColumn(ProductImportDTO::getSubcategory).setHeader("Subcategory");
-        previewGrid.addColumn(ProductImportDTO::getSku).setHeader("SKU");
+        previewGrid.addColumn(ProductImportDTO::getSku).setHeader("External SKU");
         previewGrid.addColumn(ProductImportDTO::getName).setHeader("Name");
         previewGrid.addColumn(ProductImportDTO::getDescription).setHeader("Description");
         previewGrid.addColumn(ProductImportDTO::getPrice).setHeader("Price");
@@ -89,45 +77,11 @@ public class ProductsImportView extends VerticalLayout {
             reader.readLine();
 
             String line;
-            Set<String> seenCodes = new HashSet<>();
-            Set<String> dbCodes = productService.getAllProducts().stream()
-                    .map(Product::getSku)
-                    .collect(Collectors.toSet()); // método para consultar los códigos existentes en la BD
+            Set<String> seenProducts = new HashSet<>();
 
             while ((line = reader.readLine()) != null) {
-                String[] parts = line.split(",");
-
-                if (parts.length < 6) continue;
-
-                String category = parts[0].trim();
-                String subcategory = parts[1].trim();
-                String sku = parts[2].trim();
-                String name = parts[3].trim();
-                String description = parts[4].trim();
-                BigDecimal price;
-                try {
-                    price = new BigDecimal(parts[5].trim());
-                } catch (NumberFormatException e) {
-                    price = null;
-                }
-
-                ProductImportDTO dto = ProductImportDTO.builder()
-                        .category(category)
-                        .subcategory(subcategory)
-                        .sku(sku)
-                        .name(name)
-                        .description(description)
-                        .price(price)
-                        .build();
-
-                // Validación
-                if (name.isBlank() || price == null) {
-                    dto.setValidationError("Datos inválidos o incompletos");
-                } else {
-                    dto.markValid();
-                    seenCodes.add(sku);
-                }
-
+                ProductImportDTO dto = parseImportLine(line);
+                validateImport(dto, seenProducts);
                 importList.add(dto);
             }
 
@@ -150,6 +104,100 @@ public class ProductsImportView extends VerticalLayout {
         previewGrid.setItems(Collections.emptyList());
         importList.clear();
         saveButton.setEnabled(false);
+    }
+
+    static ProductImportDTO parseImportLine(String line) {
+        List<String> parts = parseCsvLine(line);
+
+        if (parts.size() < 6) {
+            ProductImportDTO dto = ProductImportDTO.builder().build();
+            dto.setValidationError("La fila debe contener category, subcategory, external sku, name, description y price");
+            return dto;
+        }
+
+        return ProductImportDTO.builder()
+                .category(parts.get(0).trim())
+                .subcategory(parts.get(1).trim())
+                .sku(parts.get(2).trim())
+                .name(parts.get(3).trim())
+                .description(parts.get(4).trim())
+                .price(parsePrice(parts.get(5).trim()))
+                .build();
+    }
+
+    static List<String> parseCsvLine(String line) {
+        List<String> values = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        boolean quoted = false;
+
+        for (int i = 0; i < line.length(); i++) {
+            char c = line.charAt(i);
+            if (c == '"') {
+                if (quoted && i + 1 < line.length() && line.charAt(i + 1) == '"') {
+                    current.append('"');
+                    i++;
+                } else {
+                    quoted = !quoted;
+                }
+            } else if (c == ',' && !quoted) {
+                values.add(current.toString());
+                current.setLength(0);
+            } else {
+                current.append(c);
+            }
+        }
+        values.add(current.toString());
+
+        return values;
+    }
+
+    static void validateImport(ProductImportDTO dto, Set<String> seenProducts) {
+        if (dto.getError() != null && !dto.getError().isBlank()) {
+            return;
+        }
+        if (isBlank(dto.getCategory())) {
+            dto.setValidationError("Category is required");
+            return;
+        }
+        if (isBlank(dto.getSubcategory())) {
+            dto.setValidationError("Subcategory is required");
+            return;
+        }
+        if (isBlank(dto.getName())) {
+            dto.setValidationError("Name is required");
+            return;
+        }
+        if (isBlank(dto.getDescription())) {
+            dto.setValidationError("Description is required");
+            return;
+        }
+        if (dto.getPrice() == null || dto.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
+            dto.setValidationError("Price must be greater than zero");
+            return;
+        }
+
+        String key = String.join("|",
+                dto.getCategory().trim().toLowerCase(),
+                dto.getSubcategory().trim().toLowerCase(),
+                dto.getName().trim().toLowerCase());
+        if (!seenProducts.add(key)) {
+            dto.setValidationError("Duplicated product in file");
+            return;
+        }
+
+        dto.markValid();
+    }
+
+    private static BigDecimal parsePrice(String value) {
+        try {
+            return new BigDecimal(value);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 
 }
