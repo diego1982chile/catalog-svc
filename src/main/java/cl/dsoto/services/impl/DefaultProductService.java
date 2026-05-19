@@ -52,7 +52,7 @@ public class DefaultProductService implements ProductService {
 
     @Override
     public List<Product> getAllProducts() {
-        return productRepository.findAll().subList(0, 10);
+        return productRepository.findAll();
     }
 
     @Override

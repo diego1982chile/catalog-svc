@@ -1,6 +1,5 @@
 package cl.dsoto.model;
 
-import cl.dsoto.data.entities.Product;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -17,7 +16,7 @@ public class PageResponse {
     /**
      * Los registros de la página
      */
-    private List<Product> items;
+    private List<?> items;
 
     /**
      * Cantidad total de registros

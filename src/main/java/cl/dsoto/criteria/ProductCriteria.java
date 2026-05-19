@@ -4,6 +4,7 @@ import cl.dsoto.criteria.filters.ProductFilter;
 import cl.dsoto.data.entities.Category_;
 import cl.dsoto.data.entities.Product;
 import cl.dsoto.data.entities.Product_;
+import cl.dsoto.data.entities.Subcategory_;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -60,6 +61,7 @@ public class ProductCriteria {
             addNamePredicate(root, cb, predicates, filter.getName());
             addCategoriesPredicate(root, cb, predicates, filter.getCategories());
             addSubcategoriesPredicate(root, cb, predicates, filter.getSubcategories());
+            addActivePredicate(root, cb, predicates, filter.getActive());
         }
 
         return predicates;
@@ -73,8 +75,8 @@ public class ProductCriteria {
     }
 
     private void addNamePredicate(Root<Product> root, CriteriaBuilder cb, List<Predicate> predicates, String name) {
-        if (name != null) {
-            Predicate namePredicate = cb.like(root.get(Product_.NAME), String.format("%%%s%%", name));
+        if (name != null && !name.isBlank()) {
+            Predicate namePredicate = cb.like(cb.lower(root.get(Product_.NAME)), String.format("%%%s%%", name.toLowerCase()));
             predicates.add(namePredicate);
         }
     }
@@ -88,10 +90,15 @@ public class ProductCriteria {
 
     private void addSubcategoriesPredicate(Root<Product> root, CriteriaBuilder cb, List<Predicate> predicates, Set<String> subcategories) {
         if (CollectionUtils.isNotEmpty(subcategories)) {
-            Predicate skusPredicate = root.get(Product_.SUBCATEGORY).get(Category_.NAME).in(subcategories);
+            Predicate skusPredicate = root.get(Product_.SUBCATEGORY).get(Subcategory_.NAME).in(subcategories);
             predicates.add(skusPredicate);
         }
     }
 
+    private void addActivePredicate(Root<Product> root, CriteriaBuilder cb, List<Predicate> predicates, Boolean active) {
+        if (active != null) {
+            predicates.add(cb.equal(root.get(Product_.ACTIVE), active));
+        }
+    }
 
 }

@@ -2,9 +2,9 @@ package cl.dsoto.resources;
 
 import cl.dsoto.criteria.filters.ProductFilter;
 import cl.dsoto.data.entities.Product;
-import cl.dsoto.data.entities.Thumbnail;
 import cl.dsoto.model.PageRequest;
 import cl.dsoto.model.PageResponse;
+import cl.dsoto.model.ProductResponse;
 import cl.dsoto.services.ProductService;
 import io.quarkus.logging.Log;
 import jakarta.annotation.security.PermitAll;
@@ -13,15 +13,13 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
-import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.Response;
-import org.jboss.resteasy.annotations.Body;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
-import java.util.Base64;
 import java.util.List;
 
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
@@ -39,23 +37,14 @@ public class ProductResource {
     ProductService productService;
 
     @GET
-    public Response getAllProducts() {
+    public Response getProducts(@QueryParam("page") Integer page,
+                                @QueryParam("size") Integer size,
+                                @QueryParam("filter") String filter) {
         try {
-            List<Product> products = productService.getAllProducts().stream()
-                    .map(e -> Product.builder()
-                            .sku(e.getSku())
-                            .category(e.getCategory())
-                            .subcategory(e.getSubcategory())
-                            .name(e.getName())
-                            .prices(e.getPrices())
-                            .thumbnails(e.getThumbnails().stream()
-                                    .map(t -> Thumbnail.builder().image(null).imageBase64(toBase64(t.getImage())).build())
-                                    .toList())
-                            .description(e.getDescription())
-                            .active(e.isActive())
-                            .build()).toList();
+            Page<Product> results = productService.getProductsPaginated(publicFilter(filter),
+                    normalizePage(page), normalizeSize(size));
 
-            return Response.ok(products).build();
+            return Response.ok(toPageResponse(results)).build();
         }
         catch (Exception e) {
             Log.error(e.getMessage());
@@ -64,7 +53,7 @@ public class ProductResource {
     }
 
     @POST
-    public PageResponse getProducts(PageRequest pageRequest) {
+    public PageResponse searchProducts(PageRequest pageRequest) {
         try {
             Pageable pageable = org.springframework.data.domain.PageRequest.of(pageRequest.getPage(), pageRequest.getFetchSize(), Sort.by("id").ascending());
 
@@ -77,28 +66,10 @@ public class ProductResource {
                 }
             }
 
-            Page<Product> results = productService.getProductsPaginated(ProductFilter.builder().name(pageRequest.getFilter()).build(),
+            Page<Product> results = productService.getProductsPaginated(publicFilter(pageRequest.getFilter()),
                     pageable.getPageNumber(), pageable.getPageSize());
 
-            List<Product> products = results.getContent().stream()
-                    .map(e -> Product.builder()
-                            .sku(e.getSku())
-                            .category(e.getCategory())
-                            .subcategory(e.getSubcategory())
-                            .name(e.getName())
-                            .prices(e.getPrices())
-                            .thumbnails(e.getThumbnails().stream()
-                                    .map(t -> Thumbnail.builder().image(null).imageBase64(toBase64(t.getImage())).build())
-                                    .toList())
-                            .description(e.getDescription())
-                            .active(e.isActive())
-                            .build()).toList();
-
-            return PageResponse.builder()
-                    .items(products)
-                    .totalResults(results.getTotalElements())
-                    .limit(results.getNumberOfElements())
-                    .build();
+            return toPageResponse(results);
         }
         catch (Exception e) {
             Log.error(e.getMessage());
@@ -106,11 +77,34 @@ public class ProductResource {
         return null;
     }
 
-    public static String toBase64(byte[] imageBytes) {
-        if (imageBytes == null || imageBytes.length == 0) {
-            return null;
+    private ProductFilter publicFilter(String filter) {
+        return ProductFilter.builder()
+                .name(filter)
+                .active(true)
+                .build();
+    }
+
+    private PageResponse toPageResponse(Page<Product> results) {
+        List<ProductResponse> products = results.getContent().stream()
+                .map(ProductResponse::from)
+                .toList();
+
+        return PageResponse.builder()
+                .items(products)
+                .totalResults(results.getTotalElements())
+                .limit(results.getNumberOfElements())
+                .build();
+    }
+
+    private int normalizePage(Integer page) {
+        return page == null || page < 0 ? 0 : page;
+    }
+
+    private int normalizeSize(Integer size) {
+        if (size == null || size < 1) {
+            return 20;
         }
-        return "data:image/png;base64," + Base64.getEncoder().encodeToString(imageBytes);
+        return Math.min(size, 100);
     }
 
 }

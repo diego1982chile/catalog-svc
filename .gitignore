@@ -60,8 +60,9 @@ src/main/bundles/*
 !src/main/bundles/README.md
 
 ### Vaadin generated sources
-src/main/frontend/generated/
+frontend/generated/
+vite.generated.ts
+.vaadin-node-tasks.lock
 
 ### Build outputs
 dist/
-

@@ -15,6 +15,8 @@ import com.vaadin.flow.theme.lumo.LumoUtility;
 import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -55,7 +57,7 @@ public class Card extends VerticalLayout {
         this(product.getName());
         this.product = product;
         HorizontalLayout horizontalLayout = new HorizontalLayout();
-        Optional<Price> price = product.getPrices().stream().filter(e -> e.isValid()).findFirst();
+        Optional<Price> price = nullSafe(product.getPrices()).stream().filter(e -> e.isValid()).findFirst();
         // Crear el formateador para Chile
         NumberFormat formatoCLP = NumberFormat.getCurrencyInstance(new Locale("es", "CL"));
 
@@ -76,27 +78,30 @@ public class Card extends VerticalLayout {
 
     private static HorizontalLayout createThumbnailRenderer(Product product) {
 
-        Optional<Thumbnail> thumbnail = product.getThumbnails().stream().findFirst();
+        Optional<Thumbnail> thumbnail = nullSafe(product.getThumbnails()).stream()
+                .filter(t -> t.getImage() != null && t.getImage().length > 0)
+                .findFirst();
         HorizontalLayout horizontalLayout = new HorizontalLayout();
-        // Crear un StreamResource a partir de los bytes
-        StreamResource resource = new StreamResource("fileName",
-                () -> new ByteArrayInputStream(thumbnail.get().getImage()));
-        Image image = new Image(resource, "Image not found");
-        image.setWidth("100%");
-        image.setHeight("100%");
-        image.setMaxHeight("340px");
-        image.getStyle().set("aspect-ratio", "1");
-
-        image.getStyle().set("width", "100%");
-        image.getStyle().set("height", "auto");
-        image.getStyle().set("object-fit", "cover");
-        image.getStyle().set("aspect-ratio", "4 / 3"); // solo si usas Vaadin 24+
         if (thumbnail.isPresent()) {
-
+            StreamResource resource = new StreamResource("fileName",
+                    () -> new ByteArrayInputStream(thumbnail.get().getImage()));
+            Image image = new Image(resource, "Image not found");
+            image.setWidth("100%");
+            image.setHeight("100%");
+            image.setMaxHeight("340px");
+            image.getStyle().set("aspect-ratio", "1");
+            image.getStyle().set("width", "100%");
+            image.getStyle().set("height", "auto");
+            image.getStyle().set("object-fit", "cover");
+            image.getStyle().set("aspect-ratio", "4 / 3"); // solo si usas Vaadin 24+
             horizontalLayout.add(image);
         }
         return horizontalLayout;
 
+    }
+
+    private static <T> List<T> nullSafe(List<T> items) {
+        return items != null ? items : Collections.emptyList();
     }
 
 }

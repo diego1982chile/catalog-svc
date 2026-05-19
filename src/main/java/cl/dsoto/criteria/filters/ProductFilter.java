@@ -17,6 +17,7 @@ public class ProductFilter {
     private Set<String> categories;
     private Set<String> subcategories;
     private Set<String> skus;
+    private Boolean active;
 
 
 }
