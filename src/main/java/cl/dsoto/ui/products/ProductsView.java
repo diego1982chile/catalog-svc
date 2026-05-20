@@ -207,15 +207,4 @@ public class ProductsView extends VerticalLayout { // implements BeforeEnterObse
         return sidebar;
     }
 
-    /*
-    @Override
-    public void beforeEnter(BeforeEnterEvent event) {
-        SecurityIdentity securityIdentity = (SecurityIdentity) VaadinService.getCurrentRequest().getWrappedSession().getAttribute("securityIdentity");
-
-        if (!securityIdentity.getRoles().contains("ADMIN")) {
-            event.rerouteTo(LoginView.class);
-        }
-    }
-    */
-
 }

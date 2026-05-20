@@ -29,15 +29,6 @@ public class MainView extends AppLayout { // implements BeforeEnterObserver {
 
 
     public MainView() {
-
-        /*
-        if (identity.getIdentity().isAnonymous()) {
-            UI.getCurrent().navigate("login"); // Redirigir a login si no está autenticado
-        } else {
-
-        }
-        */
-
         DrawerToggle toggle = new DrawerToggle();
 
 
@@ -108,16 +99,4 @@ public class MainView extends AppLayout { // implements BeforeEnterObserver {
 
         return logout;
     }
-
-    /*
-    @Override
-    public void beforeEnter(BeforeEnterEvent event) {
-        SecurityIdentity securityIdentity = (SecurityIdentity) VaadinService.getCurrentRequest().getWrappedSession().getAttribute("securityIdentity");
-
-        if (!securityIdentity.getRoles().contains("ADMIN")) {
-            event.rerouteTo(LoginView.class);
-        }
-    }
-    */
-
 }
