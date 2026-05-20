@@ -51,7 +51,6 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Random;
 
 @UIScoped
 public class ProductForm extends FormLayout {
@@ -94,26 +93,17 @@ public class ProductForm extends FormLayout {
 
         Editor<Price> editor = prices.getEditor();
 
-        Random r = new Random();
-
         addPrice.addClickListener(e -> {
             prices.getSelectionModel().deselectAll();
             Price price = Price.builder().build();
-            List<Price> priceList = selectedProduct.getPrices();
-            priceList.add(price);
-            prices.setItems(priceList);
+            selectedProduct.getPrices().add(price);
+            prices.setItems(selectedProduct.getPrices());
             prices.getDataProvider().refreshAll();
             editor.editItem(price);
         });
 
-        Grid.Column<Price> removeColumn = prices.addComponentColumn(price -> {
-            Button deleteButton = new Button(new Icon(VaadinIcon.TRASH), click -> {
-                selectedProduct.getPrices().remove(price);
-                prices.setItems(selectedProduct.getPrices());
-            });
-            deleteButton.addClassName("delete-button");
-            return deleteButton;
-        }).setAutoWidth(true);
+        Grid.Column<Price> removeColumn = prices.addComponentColumn(this::createDeletePriceButton)
+                .setAutoWidth(true);
 
         Grid.Column<Price> subtotalColumn = prices
                 .addColumn(Price::getSubtotal)
@@ -143,56 +133,17 @@ public class ProductForm extends FormLayout {
             return editButton;
         }).setWidth("150px").setFlexGrow(0);
 
-        Binder<Price> binder = new Binder<>(Price.class);
-        editor.setBinder(binder);
-        editor.setBuffered(true);
-
         NumberField subtotalField = new NumberField();
         subtotalField.setWidthFull();
-        binder.forField(subtotalField).asRequired("Subtotal must not be empty")
-                .withStatusLabel(new Span("Subtotal must not be empty"))
-                .withConverter(new Converter<Double, BigDecimal>() {
-                    @Override
-                    public Result<BigDecimal> convertToModel(Double value, ValueContext context) {
-                        // Convierte Double a BigDecimal
-                        return value == null ? Result.ok(null) : Result.ok(BigDecimal.valueOf(value));
-                    }
-
-                    @Override
-                    public Double convertToPresentation(BigDecimal value, ValueContext context) {
-                        // Convierte BigDecimal a Double
-                        return value == null ? null : value.doubleValue();
-                    }
-                })
-                .bind(Price::getSubtotal, Price::setSubtotal);
 
         subtotalColumn.setEditorComponent(subtotalField);
 
         NumberField taxField = new NumberField();
         taxField.setWidthFull();
-        binder.forField(taxField).asRequired("Tax must not be empty")
-                .withStatusLabel(new Span("Tax must not be empty"))
-                .withConverter(new Converter<Double, BigDecimal>() {
-                    @Override
-                    public Result<BigDecimal> convertToModel(Double value, ValueContext context) {
-                        // Convierte Double a BigDecimal
-                        return value == null ? Result.ok(null) : Result.ok(BigDecimal.valueOf(value));
-                    }
-
-                    @Override
-                    public Double convertToPresentation(BigDecimal value, ValueContext context) {
-                        // Convierte BigDecimal a Double
-                        return value == null ? null : value.doubleValue();
-                    }
-                })
-                .bind(Price::getTax, Price::setTax);
 
         taxColumn.setEditorComponent(taxField);
 
         Checkbox validField = new Checkbox();
-        binder.forField(validField)
-                .bind(Price::isValid, Price::setValid);
-
         validColumn.setEditorComponent(validField);
 
         NumberField totalField = new NumberField();
@@ -201,43 +152,8 @@ public class ProductForm extends FormLayout {
 
         totalColumn.setEditorComponent(totalField);
 
-        Button saveButton = new Button("Save", e -> {
-            if (subtotalField.isInvalid() || subtotalField.isEmpty() || taxField.isInvalid() ||
-                    taxField.isEmpty()) {
-                showErrorNotification("There are invalid fields. Please complete all required fields");
-                return;
-            }
-
-            // Guardar el objeto editado en el Binder
-            binder.writeBeanIfValid(editor.getItem());
-
-            long count = selectedProduct.getPrices().stream()
-                    .filter(item -> item.equals(editor.getItem()))
-                    .count();
-
-            if (count > 1) {
-                showErrorNotification("This price already exists. Please add a different price");
-                return;
-            }
-
-            // Guardar en la base de datos
-            //userService.saveUser(editor.getItem()); // Actualiza la BD
-            showInfoNotification("Data saved successfuly");
-            // Cerrar el editor
-            editor.save();
-            editor.closeEditor();
-            List<Price> priceList = selectedProduct.getPrices();
-            prices.setItems(priceList);
-            prices.getDataProvider().refreshAll();
-        });
-        Button cancelButton = new Button(VaadinIcon.CLOSE.create(),
-                e -> editor.cancel());
-        cancelButton.addThemeVariants(ButtonVariant.LUMO_ICON,
-                ButtonVariant.LUMO_ERROR);
-        HorizontalLayout actions = new HorizontalLayout(saveButton,
-                cancelButton);
-        actions.setPadding(false);
-        editColumn.setEditorComponent(actions);
+        Binder<Price> binder = configurePriceEditor(editor, subtotalField, taxField, validField);
+        editColumn.setEditorComponent(createPriceEditorActions(prices, editor, binder, subtotalField, taxField));
 
         editor.addCancelListener(e -> {
             subtotalField.setValue(null);
@@ -260,6 +176,91 @@ public class ProductForm extends FormLayout {
 
     private boolean matchesTerm(String value, String searchTerm) {
         return value.toLowerCase().contains(searchTerm.toLowerCase());
+    }
+
+    private Button createDeletePriceButton(Price price) {
+        Button deleteButton = new Button(new Icon(VaadinIcon.TRASH), click -> {
+            selectedProduct.getPrices().remove(price);
+            prices.setItems(selectedProduct.getPrices());
+        });
+        deleteButton.addClassName("delete-button");
+        return deleteButton;
+    }
+
+    private Binder<Price> configurePriceEditor(Editor<Price> editor, NumberField subtotalField, NumberField taxField, Checkbox validField) {
+        Binder<Price> binder = new Binder<>(Price.class);
+        editor.setBinder(binder);
+        editor.setBuffered(true);
+
+        bindDecimalField(binder, subtotalField, Price::getSubtotal, Price::setSubtotal, "Subtotal must not be empty");
+        bindDecimalField(binder, taxField, Price::getTax, Price::setTax, "Tax must not be empty");
+        binder.forField(validField).bind(Price::isValid, Price::setValid);
+        return binder;
+    }
+
+    private HorizontalLayout createPriceEditorActions(Grid<Price> prices,
+                                                      Editor<Price> editor,
+                                                      Binder<Price> binder,
+                                                      NumberField subtotalField,
+                                                      NumberField taxField) {
+        Button saveButton = new Button("Save", e -> saveEditedPrice(prices, editor, binder, subtotalField, taxField));
+        Button cancelButton = new Button(VaadinIcon.CLOSE.create(), e -> editor.cancel());
+        cancelButton.addThemeVariants(ButtonVariant.LUMO_ICON, ButtonVariant.LUMO_ERROR);
+
+        HorizontalLayout actions = new HorizontalLayout(saveButton, cancelButton);
+        actions.setPadding(false);
+        return actions;
+    }
+
+    private void saveEditedPrice(Grid<Price> prices,
+                                 Editor<Price> editor,
+                                 Binder<Price> binder,
+                                 NumberField subtotalField,
+                                 NumberField taxField) {
+        if (subtotalField.isInvalid() || subtotalField.isEmpty() || taxField.isInvalid() || taxField.isEmpty()) {
+            showErrorNotification("There are invalid fields. Please complete all required fields");
+            return;
+        }
+
+        binder.writeBeanIfValid(editor.getItem());
+
+        long count = selectedProduct.getPrices().stream()
+                .filter(item -> item.equals(editor.getItem()))
+                .count();
+
+        if (count > 1) {
+            showErrorNotification("This price already exists. Please add a different price");
+            return;
+        }
+
+        showInfoNotification("Data saved successfuly");
+        editor.save();
+        editor.closeEditor();
+        prices.setItems(selectedProduct.getPrices());
+        prices.getDataProvider().refreshAll();
+    }
+
+    private void bindDecimalField(Binder<Price> binder,
+                                  NumberField field,
+                                  com.vaadin.flow.function.ValueProvider<Price, BigDecimal> getter,
+                                  com.vaadin.flow.data.binder.Setter<Price, BigDecimal> setter,
+                                  String message) {
+        field.setWidthFull();
+        binder.forField(field)
+                .asRequired(message)
+                .withStatusLabel(new Span(message))
+                .withConverter(new Converter<Double, BigDecimal>() {
+                    @Override
+                    public Result<BigDecimal> convertToModel(Double value, ValueContext context) {
+                        return value == null ? Result.ok(null) : Result.ok(BigDecimal.valueOf(value));
+                    }
+
+                    @Override
+                    public Double convertToPresentation(BigDecimal value, ValueContext context) {
+                        return value == null ? null : value.doubleValue();
+                    }
+                })
+                .bind(getter, setter);
     }
 
     public void showErrorNotification(String message) {
