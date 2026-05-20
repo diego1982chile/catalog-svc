@@ -13,35 +13,19 @@ import com.vaadin.flow.component.orderedlayout.Scroller;
 import com.vaadin.flow.component.sidenav.SideNav;
 import com.vaadin.flow.component.sidenav.SideNavItem;
 import com.vaadin.flow.router.Route;
-import com.vaadin.flow.server.VaadinService;
 import com.vaadin.flow.server.VaadinServletRequest;
 import com.vaadin.flow.server.VaadinServletResponse;
-import com.vaadin.flow.theme.Theme;
-import com.vaadin.flow.theme.lumo.Lumo;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import com.vaadin.quarkus.annotation.UIScoped;
-import io.quarkus.security.identity.CurrentIdentityAssociation;
 import jakarta.annotation.security.RolesAllowed;
-import jakarta.inject.Inject;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.ws.rs.core.NewCookie;
-import org.eclipse.microprofile.config.inject.ConfigProperty;
-
-import java.time.Instant;
-import java.util.Date;
 
 @Route("main")
 @RolesAllowed({"ADMIN"})
 @UIScoped
 public class MainView extends AppLayout { // implements BeforeEnterObserver {
-
-    @ConfigProperty(name = "quarkus.http.auth.form.cookie-name")
-    String cookieName;
-
-    @Inject
-    CurrentIdentityAssociation identity;
 
 
     public MainView() {
@@ -107,25 +91,15 @@ public class MainView extends AppLayout { // implements BeforeEnterObserver {
 
         logout.addClickListener(e -> {
             try {
-                UI.getCurrent().getPage().setLocation("login");
                 HttpServletRequest request = VaadinServletRequest.getCurrent().getHttpServletRequest();
                 HttpServletResponse response = VaadinServletResponse.getCurrent().getHttpServletResponse();
-                request.logout();
-
-                // Aquí realizamos el logout
-                UI.getCurrent().getSession().close();  // Cierra la sesión Vaadin
-
-                VaadinService.getCurrentRequest().getWrappedSession().setAttribute("jwt", null);  // Limpia la sesión de Vaadin
-
-                // También puedes invalidar la sesión si se está usando session-based authentication
-                request.getSession().invalidate(); // Si estás usando sesiones basadas en servidor (no JWT)
-
-                // Eliminar la cookie JWT configurándola con una fecha de expiración en el pasado
                 Cookie jwtCookie = new Cookie("jwt", "");
-                jwtCookie.setMaxAge(0);  // Esto asegura que la cookie se elimine
-                jwtCookie.setPath("/");  // Asegura que la cookie sea válida para toda la aplicación
-                jwtCookie.setSecure(false);  // Ponerlo en `true` si usas HTTPS, sino en `false`
-                response.addCookie(jwtCookie);  // Agregar la cookie a la respuesta para eliminarla
+                jwtCookie.setMaxAge(0);
+                jwtCookie.setPath("/");
+                jwtCookie.setSecure(request.isSecure());
+                response.addCookie(jwtCookie);
+
+                UI.getCurrent().getPage().setLocation("login");
             }
             catch (Exception ex) {
                 Notification.show(ex.getMessage());
