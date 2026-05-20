@@ -408,6 +408,7 @@ public class ProductForm extends FormLayout {
     private void clearFields() {
         clearFormFields();
         prices.setItems(Collections.emptyList());
+        thumbnails.setItems(Collections.emptyList());
         upload.clearFileList();
         sku.setInvalid(false);
         category.setInvalid(false);
