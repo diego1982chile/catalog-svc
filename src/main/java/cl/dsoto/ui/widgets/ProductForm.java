@@ -369,86 +369,9 @@ public class ProductForm extends FormLayout {
         //horizontalLayout.getStyle().set("max-width","700px");
 
         prices = new Grid<>(Price.class, false);
-
-        Editor<Price> editor;
-
         createPriceGrid(prices, addPrice, product);
-
-        thumbnails = new Grid<Thumbnail>();
-
-        thumbnails.addComponentColumn(thumbnail -> {
-            Button deleteButton = new Button(new Icon(VaadinIcon.TRASH), click -> {
-                product.getThumbnails().remove(thumbnail);
-                thumbnails.setItems(product.getThumbnails());
-            });
-            deleteButton.addClassName("delete-button");
-            return deleteButton;
-        }).setWidth("10%");
-        //thumbnails.addColumn(Thumbnail::getName).setWidth("90%");
-        thumbnails.addComponentColumn(thumbnail -> {
-            StreamResource resource = new StreamResource(
-                    thumbnail.getName() + ".png",
-                    () -> new ByteArrayInputStream(thumbnail.getImage())
-            );
-            Image image = new Image(resource, "thumbnail");
-            image.setWidth("200px");   // ajusta el tamaño a gusto
-            image.setHeight("200px");
-            image.getStyle().set("object-fit", "cover");
-
-            // Envolvemos la imagen en un Div para aplicar clases de estilo
-            Div container = new Div(image);
-            container.addClassNames(
-                    LumoUtility.Display.FLEX,
-                    LumoUtility.FlexDirection.COLUMN,
-                    LumoUtility.Border.ALL,
-                    LumoUtility.BorderColor.CONTRAST_10,
-                    LumoUtility.BorderRadius.SMALL,
-                    LumoUtility.BoxShadow.SMALL,
-                    LumoUtility.Padding.SMALL,
-                    LumoUtility.Background.CONTRAST_5
-            );
-
-            return container;
-        }).setWidth("90%");
-
-        thumbnails.getStyle().set("width", "100%");
-        thumbnails.getStyle().set("height", "300px");
-        thumbnails.getHeaderRows().clear();
-
-        MultiFileMemoryBuffer buffer = new MultiFileMemoryBuffer();
-        upload = new Upload(buffer);
-        upload.setAcceptedFileTypes("image/jpeg", "image/png", "image/gif");
-
-        upload.addSucceededListener(event -> {
-            addThumbnail(buffer, event.getFileName());
-        });
-
-        upload.addFailedListener(event -> {
-            showErrorNotification("Some error happened uploading the file");
-        });
-
-
-        upload.setWidthFull();
-
-        upload.addFileRemovedListener(event -> {
-
-        });
-
-        // Stretch the username field over 2 columns
-        // Stretch the username field over 2 columns
-        setColspan(sku, 2);
-        setColspan(category, 2);
-        setColspan(subcategory, 2);
-        setColspan(description, 2);
-        setColspan(name, 2);
-        setColspan(horizontalLayout, 2);
-        setColspan(prices, 2);
-        setColspan(thumbnails, 2);
-        setColspan(upload, 2);
-
-
-        //add(sku, name , description, horizontalLayout, prices, thumbnailLayout, upload, buttonLayout);
-
+        createThumbnailSection(product);
+        applyTwoColumnSpan(sku, category, subcategory, description, name, horizontalLayout, prices, thumbnails, upload);
         return new Component[] {sku, category, subcategory, name, description, horizontalLayout, prices, thumbnails, upload};
     }
 
@@ -516,6 +439,63 @@ public class ProductForm extends FormLayout {
             thumbnails.setItems(selectedProduct.getThumbnails());
         } catch (IOException e) {
             throw new RuntimeException(e);
+        }
+    }
+
+    private void createThumbnailSection(Product product) {
+        thumbnails = new Grid<>(Thumbnail.class, false);
+        thumbnails.addComponentColumn(this::createDeleteThumbnailButton).setWidth("10%");
+        thumbnails.addComponentColumn(this::createThumbnailPreview).setWidth("90%");
+        thumbnails.getStyle().set("width", "100%");
+        thumbnails.getStyle().set("height", "300px");
+        thumbnails.getHeaderRows().clear();
+        thumbnails.setItems(product.getThumbnails());
+
+        MultiFileMemoryBuffer buffer = new MultiFileMemoryBuffer();
+        upload = new Upload(buffer);
+        upload.setAcceptedFileTypes("image/jpeg", "image/png", "image/gif");
+        upload.addSucceededListener(event -> addThumbnail(buffer, event.getFileName()));
+        upload.addFailedListener(event -> showErrorNotification("Some error happened uploading the file"));
+        upload.setWidthFull();
+    }
+
+    private Button createDeleteThumbnailButton(Thumbnail thumbnail) {
+        Button deleteButton = new Button(new Icon(VaadinIcon.TRASH), click -> {
+            selectedProduct.getThumbnails().remove(thumbnail);
+            thumbnails.setItems(selectedProduct.getThumbnails());
+        });
+        deleteButton.addClassName("delete-button");
+        return deleteButton;
+    }
+
+    private Div createThumbnailPreview(Thumbnail thumbnail) {
+        StreamResource resource = new StreamResource(
+                thumbnail.getName() + ".png",
+                () -> new ByteArrayInputStream(thumbnail.getImage())
+        );
+        Image image = new Image(resource, "thumbnail");
+        image.setWidth("200px");
+        image.setHeight("200px");
+        image.getStyle().set("object-fit", "cover");
+
+        Div container = new Div(image);
+        container.addClassNames(
+                LumoUtility.Display.FLEX,
+                LumoUtility.FlexDirection.COLUMN,
+                LumoUtility.Border.ALL,
+                LumoUtility.BorderColor.CONTRAST_10,
+                LumoUtility.BorderRadius.SMALL,
+                LumoUtility.BoxShadow.SMALL,
+                LumoUtility.Padding.SMALL,
+                LumoUtility.Background.CONTRAST_5
+        );
+
+        return container;
+    }
+
+    private void applyTwoColumnSpan(Component... components) {
+        for (Component component : components) {
+            setColspan(component, 2);
         }
     }
 
