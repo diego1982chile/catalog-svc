@@ -406,11 +406,7 @@ public class ProductForm extends FormLayout {
     }
 
     private void clearFields() {
-        sku.setValue("");
-        category.setValue(null);
-        subcategory.setValue(null);
-        name.setValue("");
-        description.setValue("");
+        clearFormFields();
         prices.setItems(Collections.emptyList());
         upload.clearFileList();
         sku.setInvalid(false);
@@ -503,22 +499,31 @@ public class ProductForm extends FormLayout {
         this.selectedProduct = selectedProduct;
         this.backupProduct = SerializationUtils.clone(selectedProduct);
         if (selectedProduct.getSku() != null) {
-            this.sku.setValue(selectedProduct.getSku());
-            this.category.setValue(selectedProduct.getCategory());
-            this.subcategory.setValue(selectedProduct.getSubcategory());
-            this.name.setValue(selectedProduct.getName());
-            this.description.setValue(selectedProduct.getDescription());
-            this.prices.setItems(selectedProduct.getPrices());
-            this.thumbnails.setItems(selectedProduct.getThumbnails());
-        } else {
-            this.sku.setValue("");
-            this.category.setValue(null);
-            this.subcategory.setValue(null);
-            this.name.setValue("");
-            this.description.setValue("");
-            this.prices.setItems(new ArrayList<>());
-            this.thumbnails.setItems(new ArrayList<>());
+            applyProductToFields(selectedProduct);
+            return;
         }
+
+        clearFormFields();
+        prices.setItems(new ArrayList<>());
+        thumbnails.setItems(new ArrayList<>());
+    }
+
+    private void applyProductToFields(Product product) {
+        sku.setValue(product.getSku());
+        category.setValue(product.getCategory());
+        subcategory.setValue(product.getSubcategory());
+        name.setValue(product.getName());
+        description.setValue(product.getDescription());
+        prices.setItems(product.getPrices());
+        thumbnails.setItems(product.getThumbnails());
+    }
+
+    private void clearFormFields() {
+        sku.setValue("");
+        category.setValue(null);
+        subcategory.setValue(null);
+        name.setValue("");
+        description.setValue("");
     }
 
 }
