@@ -95,13 +95,7 @@ public class InfiniteScroller extends Scroller {
             moreDataAvailable = false; // No hay más datos
         } else {
             for (Product product : products) {
-                Card card = new Card(product);
-                card.addClickListener(e -> {
-                    productForm.setSelectedProduct(product);
-                    sidebar.setTitle(product.getName());
-                    sidebar.open();
-                });
-                content.add(card);
+                content.add(createCard(product));
             }
         }
     }
@@ -138,13 +132,7 @@ public class InfiniteScroller extends Scroller {
         List<Product> products = productService.getProducts(productFilter, page, size);
 
         for (Product product : products) {
-            Card card = new Card(product);
-            card.addClickListener(e -> {
-                productForm.setSelectedProduct(product);
-                sidebar.setTitle(product.getName());
-                sidebar.open();
-            });
-            content.add(card);
+            content.add(createCard(product));
         }
     }
 
@@ -155,13 +143,7 @@ public class InfiniteScroller extends Scroller {
                 .filter(card -> card.getProduct().getSku().equals(updated.getSku()))
                 .findFirst()
                 .ifPresent(card -> {
-                    Card updatedCard = new Card(updated);
-                    updatedCard.addClickListener(e -> {
-                        productForm.setSelectedProduct(updated);
-                        sidebar.setTitle(updated.getName());
-                        sidebar.open();
-                    });
-                    content.replace(card, updatedCard);
+                    content.replace(card, createCard(updated));
                 });
     }
 
@@ -176,6 +158,16 @@ public class InfiniteScroller extends Scroller {
 
     public void setProductFilter(ProductFilter productFilter) {
         this.productFilter = productFilter;
+    }
+
+    private Card createCard(Product product) {
+        Card card = new Card(product);
+        card.addClickListener(e -> {
+            productForm.setSelectedProduct(product);
+            sidebar.setTitle(product.getName());
+            sidebar.open();
+        });
+        return card;
     }
 
 

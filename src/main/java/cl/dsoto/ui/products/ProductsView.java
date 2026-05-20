@@ -2,11 +2,7 @@ package cl.dsoto.ui.products;
 
 import cl.dsoto.criteria.filters.ProductFilter;
 import cl.dsoto.data.entities.Product;
-import cl.dsoto.services.CategoryService;
-import cl.dsoto.services.ProductService;
-import cl.dsoto.services.SubcategoryService;
 import cl.dsoto.ui.MainView;
-import cl.dsoto.ui.widgets.CardsGrid;
 import cl.dsoto.ui.widgets.InfiniteScroller;
 import cl.dsoto.ui.widgets.ProductFilters;
 import cl.dsoto.ui.widgets.ProductForm;
@@ -19,14 +15,11 @@ import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.Route;
 import com.vaadin.quarkus.annotation.UIScoped;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
-import org.eclipse.microprofile.jwt.JsonWebToken;
 
 import java.util.HashSet;
 
@@ -35,22 +28,7 @@ import java.util.HashSet;
 @UIScoped
 public class ProductsView extends VerticalLayout { // implements BeforeEnterObserver {
 
-    @Inject
-    private ProductService productService;
-
-    @Inject
-    private CategoryService categoryService;
-
-    @Inject
-    private SubcategoryService subcategoryService;
-
-    @Inject
-    JsonWebToken jwt;
-
     Product selectedProduct;
-
-    @Inject
-    CardsGrid content;
 
     private ProductFilter productFilter;
 
@@ -68,21 +46,8 @@ public class ProductsView extends VerticalLayout { // implements BeforeEnterObse
 
     @PostConstruct
     protected void init() {
-
-        /*
-        if (jwt == null || jwt.getName() == null) {
-            throw new RuntimeException("Usuario no autenticado");
-        }
-        */
         selectedProduct = new Product();
-        content = new CardsGrid();
         productFilter = ProductFilter.builder().skus(new HashSet<>()).build();
-
-        TextField searchField = new TextField();
-        searchField.setWidth("100%");
-        searchField.setPlaceholder("Search");
-        searchField.setPrefixComponent(new Icon(VaadinIcon.SEARCH));
-        searchField.setValueChangeMode(ValueChangeMode.EAGER.EAGER);
 
         sidebar.initialize("New Product",
                 null,
@@ -112,11 +77,7 @@ public class ProductsView extends VerticalLayout { // implements BeforeEnterObse
 
         infiniteScroller.setProductFilter(productFilter);
         productFilters.setProductFilter(productFilter);
-
-        add(productFilters);
-        add(infiniteScroller);
-
-        //getStyle().set("max-width", "1000px");
+        add(productFilters, infiniteScroller);
     }
 
 

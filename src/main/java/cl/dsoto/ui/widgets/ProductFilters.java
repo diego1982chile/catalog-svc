@@ -2,7 +2,6 @@ package cl.dsoto.ui.widgets;
 
 import cl.dsoto.criteria.filters.ProductFilter;
 import cl.dsoto.data.entities.Category;
-import cl.dsoto.data.entities.Product;
 import cl.dsoto.data.entities.Subcategory;
 import cl.dsoto.services.CategoryService;
 import cl.dsoto.services.ProductService;
@@ -21,14 +20,10 @@ import jakarta.inject.Inject;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 
-import java.util.List;
 import java.util.stream.Collectors;
 
 @UIScoped
 public class ProductFilters extends FormLayout {
-
-    private int currentPage = 0;
-    private final int pageSize = 8; // Tamaño de página
 
     @Inject
     private CategoryService categoryService;
@@ -42,20 +37,14 @@ public class ProductFilters extends FormLayout {
     @Inject
     private InfiniteScroller infiniteScroller;
 
-    @Inject
-    private ProductForm productForm;
-
-    @Inject
-    private Sidebar sidebar;
-
     private ProductFilter productFilter;
-
-    @Inject
-    private CardsGrid content;
 
     @PostConstruct
     public void init() {
-        Button searchButton = new Button("Search", e -> filterProducts(currentPage, pageSize));
+        Button searchButton = new Button("Search", e -> {
+            infiniteScroller.setMoreDataAvailable(true);
+            infiniteScroller.resetScroller();
+        });
         HorizontalLayout horizontalLayout = new HorizontalLayout(searchButton);
         horizontalLayout.setWidthFull();
         horizontalLayout.setJustifyContentMode(FlexComponent.JustifyContentMode.END);
@@ -118,24 +107,6 @@ public class ProductFilters extends FormLayout {
 
     }
 
-    private void filterProducts(int page, int size) {
-        page = 0;
-        currentPage = 0;
-        content.removeAll();
-        infiniteScroller.setMoreDataAvailable(true);
-        infiniteScroller.setCurrentPage(0);
-        List<Product> products = productService.getProducts(productFilter, page, size);
-        for (Product product : products) {
-            Card card = new Card(product);
-            card.addClickListener(e -> {
-                productForm.setSelectedProduct(product);
-                sidebar.open();
-                sidebar.setTitle(product.getName());
-            });
-            content.add(card);
-        }
-    }
-
     private String getFilter(Query<?,String> query) {
         return query.getFilter().orElse(null);
     }
@@ -149,10 +120,6 @@ public class ProductFilters extends FormLayout {
         return Sort.by(vaadinQuery.getSortOrders().stream().map((so) -> {
             return so.getDirection() == SortDirection.ASCENDING ? Sort.Order.asc((String)so.getSorted()) : Sort.Order.desc((String)so.getSorted());
         }).collect(Collectors.toList()));
-    }
-
-    public void setContent(CardsGrid content) {
-        this.content = content;
     }
 
     public void setProductFilter(ProductFilter productFilter) {
