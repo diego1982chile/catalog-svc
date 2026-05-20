@@ -9,7 +9,6 @@ import cl.dsoto.services.CategoryService;
 import cl.dsoto.services.EventBusService;
 import cl.dsoto.services.ProductService;
 import cl.dsoto.services.SubcategoryService;
-import cl.dsoto.ui.products.ProductsView;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -43,7 +42,6 @@ import com.vaadin.quarkus.annotation.UIScoped;
 import jakarta.annotation.PostConstruct;
 import jakarta.inject.Inject;
 import org.apache.commons.lang3.SerializationUtils;
-import org.jboss.logging.Logger;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -53,7 +51,6 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Optional;
 import java.util.Random;
 
 @UIScoped
@@ -83,8 +80,6 @@ public class ProductForm extends FormLayout {
     Grid<Price> prices;
     Grid<Thumbnail> thumbnails;
     Upload upload;
-
-    private static final Logger LOGGER = Logger.getLogger(ProductForm.class);
 
     @PostConstruct
     private void init() {
@@ -424,27 +419,7 @@ public class ProductForm extends FormLayout {
         upload.setAcceptedFileTypes("image/jpeg", "image/png", "image/gif");
 
         upload.addSucceededListener(event -> {
-            String fileName = event.getFileName();
-
-            try (InputStream inputStream = buffer.getInputStream(fileName);
-                 ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
-                Thread.sleep(1000);
-                byte[] byteBuffer = new byte[1024];
-                int bytesRead;
-                while ((bytesRead = inputStream.read(byteBuffer)) != -1) {
-                    outputStream.write(byteBuffer, 0, bytesRead);
-                }
-                Thumbnail thumbnail = Thumbnail.builder()
-                        .name(selectedProduct.getName() + "_" + selectedProduct.getThumbnails().size() + 1)
-                        .image(outputStream.toByteArray())
-                        .build();
-                thumbnails.setItems(thumbnail);
-                selectedProduct.getThumbnails().add(thumbnail);
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            } catch (InterruptedException e) {
-                throw new RuntimeException(e);
-            }
+            addThumbnail(buffer, event.getFileName());
         });
 
         upload.addFailedListener(event -> {
@@ -491,10 +466,6 @@ public class ProductForm extends FormLayout {
                     productService.saveProduct(selectedProduct);
                     eventBusService.publishProductSaved(selectedProduct);
                     clearFields();
-                    ProductsView productsView = lookupRootView();
-                    if (productsView != null) {
-                        productsView.initializeFilters();
-                    }
                     showInfoNotification("Product saved successfully!");
                 } catch (Exception e) {
                     showErrorNotification(e.getMessage());
@@ -526,6 +497,27 @@ public class ProductForm extends FormLayout {
         selectedProduct = productService.createProduct();
     }
 
+    private void addThumbnail(MultiFileMemoryBuffer buffer, String fileName) {
+        try (InputStream inputStream = buffer.getInputStream(fileName);
+             ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
+            byte[] byteBuffer = new byte[1024];
+            int bytesRead;
+            while ((bytesRead = inputStream.read(byteBuffer)) != -1) {
+                outputStream.write(byteBuffer, 0, bytesRead);
+            }
+
+            Thumbnail thumbnail = Thumbnail.builder()
+                    .name(selectedProduct.getName() + "_" + (selectedProduct.getThumbnails().size() + 1))
+                    .image(outputStream.toByteArray())
+                    .build();
+
+            selectedProduct.getThumbnails().add(thumbnail);
+            thumbnails.setItems(selectedProduct.getThumbnails());
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     public void setSelectedProduct(Product selectedProduct) {
         this.selectedProduct = selectedProduct;
         this.backupProduct = SerializationUtils.clone(selectedProduct);
@@ -546,24 +538,6 @@ public class ProductForm extends FormLayout {
             this.prices.setItems(new ArrayList<>());
             this.thumbnails.setItems(new ArrayList<>());
         }
-    }
-
-    private ProductsView lookupRootView() {
-        Optional<Component> parent = getParent();
-
-        if (parent.isPresent()) {
-            Optional<Component> grandParent = parent.get().getParent();
-            if (grandParent.isPresent()) {
-                try {
-                    ProductsView productsView = (ProductsView) grandParent.get();
-                    return productsView;
-                } catch (ClassCastException e) {
-                    LOGGER.error(e.getMessage());
-                }
-
-            }
-        }
-        return null;
     }
 
 }
