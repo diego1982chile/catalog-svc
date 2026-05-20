@@ -15,6 +15,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -26,17 +27,10 @@ import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
-/**
- * Created by root on 09-12-22.
- */
 @ApplicationScoped
-//@IfBuildProfile("dev")
 public class DatabaseInitializer {
 
-    private static final String CATEGORIES_FILE = "categories.json";
-    private static final String SUBCATEGORIES_FILE = "subcategories.json";
     private static final String PRODUCTS_FILE = "products.json";
-    private static final String THUMBNAIL_FILE = "thumbnail.png";
 
     @Inject
     private ProductRepository productRepository;
@@ -50,126 +44,76 @@ public class DatabaseInitializer {
     @Inject
     private ImageService imageService;
 
+    @ConfigProperty(name = "catalog.seed.enabled", defaultValue = "false")
+    boolean seedEnabled;
+
     @Transactional
     private void init(@Observes StartupEvent event) {
         try {
-            if (!productRepository.findAll().isEmpty()) {
-               return;
+            if (!seedEnabled || !productRepository.findAll().isEmpty()) {
+                return;
             }
 
-            Random r = new Random();
-
-            ObjectMapper objectMapper = new ObjectMapper();
-
-            /*
-            List<Category> categories = categoryRepository.findAll();
-
-            List<Subcategory> subcategories = subcategoryRepository.findAll();
-
-            if (categories.isEmpty()) {
-                Category[] categoriesArr = objectMapper.readValue(this.getClass().getClassLoader().getResourceAsStream(CATEGORIES_FILE), Category[].class);
-
-                categories = Arrays.asList(categoriesArr);
-
-                categoryRepository.saveAll(categories);
-
-                Subcategory[] subcategoriesArr = objectMapper.readValue(this.getClass().getClassLoader().getResourceAsStream(SUBCATEGORIES_FILE), Subcategory[].class);
-
-                subcategories = Arrays.asList(subcategoriesArr);
-
-                for (Subcategory subcategory : subcategories) {
-                    Optional<Category> category = categoryRepository.findById(r.nextLong(categories.size()));
-                    while (category.isEmpty()) {
-                        category = categoryRepository.findById(r.nextLong(categories.size()));
-                    }
-                    subcategory.setCategory(category.get());
-                }
-
-                subcategoryRepository.saveAll(subcategories);
-            }
-            */
-
-            Product[] productsArr = objectMapper.readValue(this.getClass().getClassLoader().getResourceAsStream(PRODUCTS_FILE), Product[].class);
-
-            for (int i = 0; i < 1; ++i) {
-                List<Product> products = Arrays.asList(productsArr);
-                for (Product product : products) {
-                    product.setSku(UUID.randomUUID().toString());
-                    BigDecimal subtotal = BigDecimal.valueOf(r.nextInt(5000, 10000));
-                    BigDecimal tax = BigDecimal.valueOf(r.nextInt(1000, 2000));
-                    BigDecimal total = subtotal.add(tax);
-                    Price price = Price.builder()
-                            .subtotal(subtotal)
-                            .tax(tax)
-                            .total(total)
-                            .valid(true)
-                            .build();
-                    product.setPrices(Collections.singletonList(price));
-
-
-                    byte[] image = imageService.findImage(getLastTwoWords(product.getName()));
-
-                    //Thumbnail thumbnail = Thumbnail.builder().image(new SerialBlob(contents)).build();
-                    Thumbnail thumbnail = Thumbnail.builder()
-                            .name(product.getName().replace(" ", "_").concat("_1"))
-                            .image(image)
-                            .build();
-
-                    product.setThumbnails(Collections.singletonList(thumbnail));
-
-
-                    Optional<Category> existingCategory = categoryRepository.findByName(product.getCategory().getName());
-
-                    if (existingCategory.isPresent()) {
-                        product.setCategory(existingCategory.get());
-                    } else {
-                        categoryRepository.save(product.getCategory());
-                    }
-
-                    Optional<Subcategory> existingSubcategory = subcategoryRepository.findByName(product.getSubcategory().getName());
-
-                    if (existingSubcategory.isPresent()) {
-                        product.getSubcategory().setCategory(existingCategory.get());
-                        product.setSubcategory(existingSubcategory.get());
-                    } else {
-                        //product.getSubcategory().setCategory(product.getCategory());
-                        // NOT NEEDED SINCE ALREADY PERSISTED FROM CATEGORY
-                        product.getSubcategory().setCategory(product.getCategory());
-                        subcategoryRepository.save(product.getSubcategory());
-                    }
-
-                    /*
-                    Optional<Subcategory> subcategory = subcategoryRepository.findById(r.nextLong(subcategories.size()));
-                    while (subcategory.isEmpty()) {
-                        subcategory = subcategoryRepository.findById(r.nextLong(subcategories.size()));
-                    }
-
-                    product.setCategory(subcategory.get().getCategory());
-                    product.setSubcategory(subcategory.get());
-                    */
-
-
-                    Category category = categoryRepository.findByName(product.getCategory().getName()).get();
-                    Subcategory subcategory = subcategoryRepository.findByName(product.getSubcategory().getName()).get();
-
-                    String sku = String.format("%02d", category.getId());
-                    sku = sku + String.format("%02d", subcategory.getId());
-                    int correlative = ThreadLocalRandom.current().nextInt(0, 1000);
-                    sku = sku + String.format("%03d", correlative);
-
-                    product.setSku(sku);
-
-                }
-
-                productRepository.saveAll(products);
-                productRepository.findAll();
-            }
-
-
-
+            seedProducts();
         } catch (IOException e) {
             e.printStackTrace();
         }
+    }
+
+    private void seedProducts() throws IOException {
+        Random random = new Random();
+        ObjectMapper objectMapper = new ObjectMapper();
+        Product[] productsArr = objectMapper.readValue(
+                this.getClass().getClassLoader().getResourceAsStream(PRODUCTS_FILE),
+                Product[].class);
+
+        List<Product> products = Arrays.asList(productsArr);
+        for (Product product : products) {
+            product.setSku(UUID.randomUUID().toString());
+
+            BigDecimal subtotal = BigDecimal.valueOf(random.nextInt(5000, 10000));
+            BigDecimal tax = BigDecimal.valueOf(random.nextInt(1000, 2000));
+            Price price = Price.builder()
+                    .subtotal(subtotal)
+                    .tax(tax)
+                    .total(subtotal.add(tax))
+                    .valid(true)
+                    .build();
+            product.setPrices(Collections.singletonList(price));
+
+            byte[] image = imageService.findImage(getLastTwoWords(product.getName()));
+            Thumbnail thumbnail = Thumbnail.builder()
+                    .name(product.getName().replace(" ", "_").concat("_1"))
+                    .image(image)
+                    .build();
+            product.setThumbnails(Collections.singletonList(thumbnail));
+
+            Category category = categoryRepository.findByName(product.getCategory().getName())
+                    .orElseGet(() -> categoryRepository.save(product.getCategory()));
+            product.setCategory(category);
+
+            Subcategory subcategory = subcategoryRepository.findByName(product.getSubcategory().getName())
+                    .map(existing -> {
+                        existing.setCategory(category);
+                        return existing;
+                    })
+                    .orElseGet(() -> {
+                        product.getSubcategory().setCategory(category);
+                        return subcategoryRepository.save(product.getSubcategory());
+                    });
+            product.setSubcategory(subcategory);
+
+            Category resolvedCategory = categoryRepository.findByName(product.getCategory().getName()).orElseThrow();
+            Subcategory resolvedSubcategory = subcategoryRepository.findByName(product.getSubcategory().getName()).orElseThrow();
+
+            String sku = String.format("%02d", resolvedCategory.getId());
+            sku = sku + String.format("%02d", resolvedSubcategory.getId());
+            int correlative = ThreadLocalRandom.current().nextInt(0, 1000);
+            sku = sku + String.format("%03d", correlative);
+            product.setSku(sku);
+        }
+
+        productRepository.saveAll(products);
     }
 
     public static String getLastTwoWords(String input) {
@@ -188,6 +132,4 @@ public class DatabaseInitializer {
             return "";
         }
     }
-
-
 }
