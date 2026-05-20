@@ -32,7 +32,8 @@ public class Subcategory implements Serializable {
 
     String description;
 
-    boolean active;
+    @Builder.Default
+    boolean active = true;
 
     @ManyToOne(cascade = CascadeType.MERGE)
     private Category category;
