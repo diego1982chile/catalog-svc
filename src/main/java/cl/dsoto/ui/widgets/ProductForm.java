@@ -9,7 +9,9 @@ import cl.dsoto.services.CategoryService;
 import cl.dsoto.services.EventBusService;
 import cl.dsoto.services.ProductService;
 import cl.dsoto.services.SubcategoryService;
+import cl.dsoto.util.ThumbnailUtils;
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
@@ -25,7 +27,11 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
+import com.vaadin.flow.component.orderedlayout.FlexComponent.Alignment;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.tabs.Tab;
+import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
@@ -37,7 +43,6 @@ import com.vaadin.flow.data.binder.ValueContext;
 import com.vaadin.flow.data.converter.Converter;
 import com.vaadin.flow.data.provider.ListDataProvider;
 import com.vaadin.flow.server.StreamResource;
-import com.vaadin.flow.theme.lumo.LumoUtility;
 import com.vaadin.quarkus.annotation.UIScoped;
 import jakarta.annotation.PostConstruct;
 import jakarta.inject.Inject;
@@ -51,6 +56,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 @UIScoped
 public class ProductForm extends FormLayout {
@@ -77,8 +83,9 @@ public class ProductForm extends FormLayout {
     ComboBox<Category> category;
     ComboBox<Subcategory> subcategory;
     Grid<Price> prices;
-    Grid<Thumbnail> thumbnails;
+    Div thumbnailsGallery;
     Upload upload;
+    Tabs tabs;
 
     @PostConstruct
     private void init() {
@@ -333,12 +340,6 @@ public class ProductForm extends FormLayout {
 
         this.selectedProduct = product;
 
-        setResponsiveSteps(
-                // Use one column by default
-                new ResponsiveStep("0", 2),
-                // Use two columns, if layout's width exceeds 500px
-                new ResponsiveStep("500px", 2));
-
         sku = new TextField("SKU");
         sku.setValue("XXXXXXX");
         sku.setRequired(true);
@@ -366,13 +367,66 @@ public class ProductForm extends FormLayout {
         Button addPrice = new Button("Add Price");
 
         HorizontalLayout horizontalLayout = new HorizontalLayout(addPrice);
-        //horizontalLayout.getStyle().set("max-width","700px");
 
         prices = new Grid<>(Price.class, false);
         createPriceGrid(prices, addPrice, product);
         createThumbnailSection(product);
-        applyTwoColumnSpan(sku, category, subcategory, description, name, horizontalLayout, prices, thumbnails, upload);
-        return new Component[] {sku, category, subcategory, name, description, horizontalLayout, prices, thumbnails, upload};
+
+        FormLayout basicSection = new FormLayout();
+        basicSection.addClassName("alta-form-section");
+        basicSection.setResponsiveSteps(
+                new ResponsiveStep("0", 1),
+                new ResponsiveStep("700px", 2));
+        basicSection.add(sku, category, subcategory, name, description);
+        basicSection.setColspan(description, 2);
+
+        VerticalLayout pricesSection = new VerticalLayout(horizontalLayout, prices);
+        pricesSection.addClassName("alta-form-section");
+        pricesSection.setPadding(false);
+        pricesSection.setSpacing(false);
+        pricesSection.setWidthFull();
+        pricesSection.setAlignItems(Alignment.STRETCH);
+        horizontalLayout.setWidthFull();
+        prices.setWidthFull();
+
+        VerticalLayout thumbnailsSection = new VerticalLayout(upload, thumbnailsGallery);
+        thumbnailsSection.addClassName("alta-form-section");
+        thumbnailsSection.setPadding(false);
+        thumbnailsSection.setSpacing(false);
+        thumbnailsSection.setWidthFull();
+        thumbnailsSection.setAlignItems(Alignment.STRETCH);
+        upload.setWidthFull();
+        thumbnailsGallery.setWidthFull();
+
+        tabs = new Tabs(
+                new Tab("Info básica"),
+                new Tab("Precios"),
+                new Tab("Imágenes")
+        );
+        tabs.addClassName("alta-form-tabs");
+        tabs.setWidthFull();
+
+        tabs.addSelectedChangeListener(event -> {
+            int selectedIndex = tabs.getSelectedIndex();
+            basicSection.setVisible(selectedIndex == 0);
+            pricesSection.setVisible(selectedIndex == 1);
+            thumbnailsSection.setVisible(selectedIndex == 2);
+        });
+        tabs.setSelectedIndex(0);
+        pricesSection.setVisible(false);
+        thumbnailsSection.setVisible(false);
+
+        VerticalLayout formContainer = new VerticalLayout(tabs, basicSection, pricesSection, thumbnailsSection);
+        formContainer.addClassName("alta-form-shell");
+        formContainer.setPadding(false);
+        formContainer.setSpacing(false);
+        formContainer.setWidthFull();
+        formContainer.setAlignItems(Alignment.STRETCH);
+        basicSection.setWidthFull();
+        tabs.setWidthFull();
+        setColspan(formContainer, 2);
+
+        return new Component[] {formContainer};
     }
 
 
@@ -385,7 +439,7 @@ public class ProductForm extends FormLayout {
                 selectedProduct.setSubcategory(subcategory.getValue());
                 selectedProduct.setDescription(description.getValue());
                 selectedProduct.setPrices(new ArrayList<>(((ListDataProvider<Price>) prices.getDataProvider()).getItems()));
-                selectedProduct.setThumbnails(new ArrayList<>(((ListDataProvider<Thumbnail>) thumbnails.getDataProvider()).getItems()));
+                ThumbnailUtils.ensureSinglePrimary(selectedProduct.getThumbnails());
                 try {
                     productService.saveProduct(selectedProduct);
                     eventBusService.publishProductSaved(selectedProduct);
@@ -408,14 +462,14 @@ public class ProductForm extends FormLayout {
     private void clearFields() {
         clearFormFields();
         prices.setItems(Collections.emptyList());
-        thumbnails.setItems(Collections.emptyList());
+        selectedProduct = productService.createProduct();
+        renderThumbnailGallery();
         upload.clearFileList();
         sku.setInvalid(false);
         category.setInvalid(false);
         subcategory.setInvalid(false);
         name.setInvalid(false);
         description.setInvalid(false);
-        selectedProduct = productService.createProduct();
     }
 
     private void addThumbnail(MultiFileMemoryBuffer buffer, String fileName) {
@@ -430,70 +484,124 @@ public class ProductForm extends FormLayout {
             Thumbnail thumbnail = Thumbnail.builder()
                     .name(selectedProduct.getName() + "_" + (selectedProduct.getThumbnails().size() + 1))
                     .image(outputStream.toByteArray())
+                    .primaryImage(selectedProduct.getThumbnails().isEmpty())
                     .build();
 
             selectedProduct.getThumbnails().add(thumbnail);
-            thumbnails.setItems(selectedProduct.getThumbnails());
+            ThumbnailUtils.ensureSinglePrimary(selectedProduct.getThumbnails());
+            renderThumbnailGallery();
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
     }
 
     private void createThumbnailSection(Product product) {
-        thumbnails = new Grid<>(Thumbnail.class, false);
-        thumbnails.addComponentColumn(this::createDeleteThumbnailButton).setWidth("10%");
-        thumbnails.addComponentColumn(this::createThumbnailPreview).setWidth("90%");
-        thumbnails.getStyle().set("width", "100%");
-        thumbnails.getStyle().set("height", "300px");
-        thumbnails.getHeaderRows().clear();
-        thumbnails.setItems(product.getThumbnails());
+        ThumbnailUtils.ensureSinglePrimary(product.getThumbnails());
+
+        thumbnailsGallery = new Div();
+        thumbnailsGallery.addClassName("alta-thumbnail-gallery");
+        renderThumbnailGallery();
 
         MultiFileMemoryBuffer buffer = new MultiFileMemoryBuffer();
         upload = new Upload(buffer);
-        upload.setAcceptedFileTypes("image/jpeg", "image/png", "image/gif");
+        upload.setAcceptedFileTypes("image/jpeg", "image/png", "image/gif", "image/webp");
         upload.addSucceededListener(event -> addThumbnail(buffer, event.getFileName()));
         upload.addFailedListener(event -> showErrorNotification("Some error happened uploading the file"));
         upload.setWidthFull();
     }
 
+    private void renderThumbnailGallery() {
+        if (thumbnailsGallery == null) {
+            return;
+        }
+
+        thumbnailsGallery.removeAll();
+        if (selectedProduct == null || selectedProduct.getThumbnails().isEmpty()) {
+            Span emptyState = new Span("No thumbnails yet");
+            emptyState.addClassName("alta-state-text");
+            thumbnailsGallery.add(emptyState);
+            return;
+        }
+
+        selectedProduct.getThumbnails().forEach(thumbnail -> thumbnailsGallery.add(createThumbnailTile(thumbnail)));
+    }
+
+    private Div createThumbnailTile(Thumbnail thumbnail) {
+        Div tile = new Div();
+        tile.addClassName("alta-thumbnail-tile");
+        if (ThumbnailUtils.isPrimary(thumbnail)) {
+            tile.addClassName("is-primary");
+        }
+
+        Div imageWrap = createThumbnailPreview(thumbnail);
+        HorizontalLayout actions = new HorizontalLayout(createPrimaryThumbnailButton(thumbnail), createDeleteThumbnailButton(thumbnail));
+        actions.addClassName("alta-thumbnail-actions");
+        actions.setPadding(false);
+        actions.setSpacing(false);
+
+        Span label = new Span(thumbnail.getName());
+        label.addClassName("alta-thumbnail-label");
+
+        Optional<Thumbnail> primary = ThumbnailUtils.primaryThumbnail(selectedProduct.getThumbnails());
+        if (primary.filter(selected -> selected == thumbnail).isPresent()) {
+            Span badge = new Span("Primary");
+            badge.addClassNames("alta-import-status", "is-valid", "alta-thumbnail-primary-badge");
+            tile.add(imageWrap, actions, badge, label);
+        } else {
+            tile.add(imageWrap, actions, label);
+        }
+
+        return tile;
+    }
+
+    private Button createPrimaryThumbnailButton(Thumbnail thumbnail) {
+        Button primaryButton = new Button(new Icon(ThumbnailUtils.isPrimary(thumbnail) ? VaadinIcon.STAR : VaadinIcon.STAR_O), click -> setPrimaryThumbnail(thumbnail));
+        primaryButton.addThemeVariants(ButtonVariant.LUMO_ICON, ButtonVariant.LUMO_TERTIARY);
+        primaryButton.getElement().setAttribute("aria-label", "Set as primary thumbnail");
+        return primaryButton;
+    }
+
+    private void setPrimaryThumbnail(Thumbnail thumbnail) {
+        ThumbnailUtils.markPrimary(selectedProduct.getThumbnails(), thumbnail);
+        renderThumbnailGallery();
+    }
+
     private Button createDeleteThumbnailButton(Thumbnail thumbnail) {
-        Button deleteButton = new Button(new Icon(VaadinIcon.TRASH), click -> {
-            selectedProduct.getThumbnails().remove(thumbnail);
-            thumbnails.setItems(selectedProduct.getThumbnails());
-        });
-        deleteButton.addClassName("delete-button");
+        Button deleteButton = new Button(new Icon(VaadinIcon.TRASH), click -> deleteThumbnail(thumbnail));
+        deleteButton.addThemeVariants(ButtonVariant.LUMO_ICON, ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ERROR);
+        deleteButton.getElement().setAttribute("aria-label", "Delete thumbnail");
         return deleteButton;
     }
 
+    private void deleteThumbnail(Thumbnail thumbnail) {
+        boolean wasPrimary = ThumbnailUtils.isPrimary(thumbnail);
+        selectedProduct.getThumbnails().remove(thumbnail);
+        if (wasPrimary) {
+            ThumbnailUtils.ensureSinglePrimary(selectedProduct.getThumbnails());
+        }
+        renderThumbnailGallery();
+    }
+
     private Div createThumbnailPreview(Thumbnail thumbnail) {
+        if (UI.getCurrent() == null) {
+            Div placeholder = new Div();
+            placeholder.addClassName("alta-thumbnail-image");
+            return placeholder;
+        }
+
         StreamResource resource = new StreamResource(
                 thumbnail.getName() + ".png",
                 () -> new ByteArrayInputStream(thumbnail.getImage())
         );
         Image image = new Image(resource, "thumbnail");
-        image.setWidth("200px");
-        image.setHeight("200px");
+        image.setWidth("100%");
+        image.setHeight("100%");
         image.getStyle().set("object-fit", "cover");
 
         Div container = new Div(image);
-        container.addClassNames(
-                LumoUtility.Display.FLEX,
-                LumoUtility.FlexDirection.COLUMN,
-                LumoUtility.Border.ALL,
-                LumoUtility.BorderColor.CONTRAST_10,
-                LumoUtility.BorderRadius.SMALL,
-                LumoUtility.BoxShadow.SMALL,
-                LumoUtility.Padding.SMALL,
-                LumoUtility.Background.CONTRAST_5
-        );
+        container.addClassName("alta-thumbnail-image");
 
         return container;
-    }
-
-    private void applyTwoColumnSpan(Component... components) {
-        for (Component component : components) {
-            setColspan(component, 2);
-        }
     }
 
     public void setSelectedProduct(Product selectedProduct) {
@@ -506,7 +614,7 @@ public class ProductForm extends FormLayout {
 
         clearFormFields();
         prices.setItems(new ArrayList<>());
-        thumbnails.setItems(new ArrayList<>());
+        renderThumbnailGallery();
     }
 
     private void applyProductToFields(Product product) {
@@ -516,7 +624,8 @@ public class ProductForm extends FormLayout {
         name.setValue(product.getName());
         description.setValue(product.getDescription());
         prices.setItems(product.getPrices());
-        thumbnails.setItems(product.getThumbnails());
+        ThumbnailUtils.ensureSinglePrimary(product.getThumbnails());
+        renderThumbnailGallery();
     }
 
     private void clearFormFields() {

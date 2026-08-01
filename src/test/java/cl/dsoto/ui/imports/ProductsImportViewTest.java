@@ -48,6 +48,75 @@ class ProductsImportViewTest {
     }
 
     @Test
+    void parseImportLineSupportsSemicolonDelimiter() {
+        ProductImportDTO dto = ProductsImportView.parseImportLine("coffee;mugs;EXT-1;Cup;Ceramic cup;12990");
+
+        assertEquals("coffee", dto.getCategory());
+        assertEquals("mugs", dto.getSubcategory());
+        assertEquals("EXT-1", dto.getSku());
+        assertEquals("Cup", dto.getName());
+        assertEquals("Ceramic cup", dto.getDescription());
+        assertEquals(new BigDecimal("12990"), dto.getPrice());
+    }
+
+    @Test
+    void parseImportRowsUsesHeaderColumnOrder() {
+        List<ProductImportDTO> rows = ProductsImportView.parseImportRows(List.of(
+                "name;price;description;external sku;subcategory;category",
+                "Cup;$12.990;Ceramic cup;EXT-1;mugs;coffee"
+        ));
+
+        assertEquals(1, rows.size());
+        ProductImportDTO dto = rows.getFirst();
+        assertTrue(dto.isValid());
+        assertEquals("coffee", dto.getCategory());
+        assertEquals("mugs", dto.getSubcategory());
+        assertEquals("EXT-1", dto.getSku());
+        assertEquals("Cup", dto.getName());
+        assertEquals("Ceramic cup", dto.getDescription());
+        assertEquals(new BigDecimal("12990"), dto.getPrice());
+    }
+
+    @Test
+    void parseImportRowsRejectsHeaderMissingRequiredColumns() {
+        List<ProductImportDTO> rows = ProductsImportView.parseImportRows(List.of(
+                "category,name,price",
+                "coffee,Cup,12990"
+        ));
+
+        assertEquals(1, rows.size());
+        assertFalse(rows.getFirst().isValid());
+        assertEquals("Header must include category, subcategory, sku, name, description and price", rows.getFirst().getError());
+    }
+
+    @Test
+    void parsePriceSupportsChileanDecimalFormat() {
+        assertEquals(new BigDecimal("12990.5"), ProductsImportView.parsePrice("$12.990,50"));
+    }
+
+    @Test
+    void templateCsvContainsRequiredHeaders() {
+        String template = ProductsImportView.templateCsv();
+
+        assertTrue(template.startsWith("category;subcategory;external sku;name;description;price"));
+        assertTrue(template.contains("EXT-001"));
+    }
+
+    @Test
+    void saveMessageShowsPartialFailures() {
+        ProductsImportView.SaveSummary summary = new ProductsImportView.SaveSummary(2, 1);
+
+        assertEquals("2 productos guardados, 1 fallaron", ProductsImportView.saveMessage(summary));
+    }
+
+    @Test
+    void saveMessageShowsSuccess() {
+        ProductsImportView.SaveSummary summary = new ProductsImportView.SaveSummary(2, 0);
+
+        assertEquals("2 productos guardados exitosamente", ProductsImportView.saveMessage(summary));
+    }
+
+    @Test
     void validateImportRejectsMissingRequiredFields() {
         ProductImportDTO dto = ProductImportDTO.builder()
                 .category("coffee")

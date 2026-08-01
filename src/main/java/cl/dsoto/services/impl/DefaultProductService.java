@@ -123,6 +123,7 @@ public class DefaultProductService implements ProductService {
         p.setThumbnails(Collections.singletonList(Thumbnail.builder()
                 .name(productImportDTO.getName().replace(" ", "_").concat("_1"))
                 .image(image)
+                .primaryImage(true)
                 .build()));
         p.setPrices(Collections.singletonList(Price.builder()
                 .subtotal(productImportDTO.getPrice())

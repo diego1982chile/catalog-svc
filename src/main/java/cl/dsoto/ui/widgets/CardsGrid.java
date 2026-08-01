@@ -11,14 +11,17 @@ public class CardsGrid extends Div {
 
     @PostConstruct
     private void init() {
-        addClassNames(LumoUtility.Display.GRID, LumoUtility.Grid.FLOW_ROW,
-                LumoUtility.Grid.Column.COLUMNS_1,
-                LumoUtility.Grid.Breakpoint.Small.COLUMNS_2,
-                LumoUtility.Grid.Breakpoint.Large.COLUMNS_4,
-                LumoUtility.Gap.MEDIUM);
+        addClassName("alta-products-grid");
+        addClassNames(LumoUtility.Display.GRID, LumoUtility.Gap.MEDIUM);
 
-        getStyle().set("overflow", "auto");
-        getStyle().set("height", "600px");
+        getStyle().set("overflow-y", "auto");
+        getStyle().set("overflow-x", "hidden");
+        getStyle().set("height", "100%");
+        getStyle().set("min-height", "0");
+        getStyle().set("width", "100%");
+        getStyle().set("max-width", "100%");
+        getStyle().set("box-sizing", "border-box");
+        getStyle().set("grid-template-columns", "repeat(auto-fit, minmax(min(320px, 100%), 1fr))");
         // Asignar un ID al componente
         setId("cards-grid");
 

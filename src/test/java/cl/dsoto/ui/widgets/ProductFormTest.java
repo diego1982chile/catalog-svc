@@ -57,7 +57,7 @@ class ProductFormTest {
         assertSame(category, form.category.getValue());
         assertSame(subcategory, form.subcategory.getValue());
         assertEquals(1, items(form.prices).size());
-        assertEquals(1, items(form.thumbnails).size());
+        assertEquals(1, ((Product) getField(form, "selectedProduct")).getThumbnails().size());
     }
 
     @Test
@@ -76,7 +76,7 @@ class ProductFormTest {
         assertNull(form.category.getValue());
         assertNull(form.subcategory.getValue());
         assertTrue(items(form.prices).isEmpty());
-        assertTrue(items(form.thumbnails).isEmpty());
+        assertTrue(((Product) getField(form, "selectedProduct")).getThumbnails().isEmpty());
     }
 
     @Test
@@ -102,7 +102,7 @@ class ProductFormTest {
         form.category.setValue(category);
         form.subcategory.setValue(subcategory);
         form.prices.setItems(List.of(price(1000, 100, 1100, true)));
-        form.thumbnails.setItems(List.of(thumbnail("Keyboard_1", new byte[] {1, 2, 3})));
+        product.getThumbnails().add(thumbnail("Keyboard_1", new byte[] {1, 2, 3}));
 
         form.saveProduct();
 
@@ -116,6 +116,7 @@ class ProductFormTest {
         assertEquals("Keyboard", saved.getName());
         assertEquals(1, saved.getPrices().size());
         assertEquals(1, saved.getThumbnails().size());
+        assertTrue(saved.getThumbnails().getFirst().getPrimaryImage());
         assertEquals("", form.sku.getValue());
         assertEquals("", form.name.getValue());
         assertTrue(items(form.prices).isEmpty());
@@ -144,7 +145,49 @@ class ProductFormTest {
         Product selectedProduct = (Product) getField(form, "selectedProduct");
         assertEquals(1, selectedProduct.getThumbnails().size());
         assertEquals("Keyboard_1", selectedProduct.getThumbnails().getFirst().getName());
-        assertEquals(1, items(form.thumbnails).size());
+        assertTrue(selectedProduct.getThumbnails().getFirst().getPrimaryImage());
+    }
+
+    @Test
+    void markPrimaryThumbnailKeepsOnlyOnePrimary() throws Exception {
+        Category category = category(1L, "peripherals");
+        Subcategory subcategory = subcategory(2L, "keyboards");
+        ProductService productService = mock(ProductService.class);
+        ProductForm form = form(productService, List.of(category), List.of(subcategory));
+
+        Product product = product("0101001", "Keyboard", "Mechanical keyboard", category, subcategory);
+        Thumbnail first = thumbnail("front", new byte[] {1});
+        first.setPrimaryImage(true);
+        Thumbnail second = thumbnail("back", new byte[] {2});
+        product.getThumbnails().add(first);
+        product.getThumbnails().add(second);
+        form.createForm(product);
+
+        invoke(form, "setPrimaryThumbnail", new Class<?>[] {Thumbnail.class}, second);
+
+        assertFalse(first.getPrimaryImage());
+        assertTrue(second.getPrimaryImage());
+    }
+
+    @Test
+    void deletePrimaryThumbnailPromotesNextThumbnail() throws Exception {
+        Category category = category(1L, "peripherals");
+        Subcategory subcategory = subcategory(2L, "keyboards");
+        ProductService productService = mock(ProductService.class);
+        ProductForm form = form(productService, List.of(category), List.of(subcategory));
+
+        Product product = product("0101001", "Keyboard", "Mechanical keyboard", category, subcategory);
+        Thumbnail first = thumbnail("front", new byte[] {1});
+        first.setPrimaryImage(true);
+        Thumbnail second = thumbnail("back", new byte[] {2});
+        product.getThumbnails().add(first);
+        product.getThumbnails().add(second);
+        form.createForm(product);
+
+        invoke(form, "deleteThumbnail", new Class<?>[] {Thumbnail.class}, first);
+
+        assertEquals(1, product.getThumbnails().size());
+        assertTrue(second.getPrimaryImage());
     }
 
     @Test

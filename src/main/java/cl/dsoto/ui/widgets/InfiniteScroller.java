@@ -8,10 +8,14 @@ import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.quarkus.annotation.UIScoped;
 import com.vaadin.flow.component.ClientCallable;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.Scroller;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.dom.Element;
 import jakarta.annotation.PostConstruct;
 import jakarta.inject.Inject;
+import org.springframework.data.domain.Page;
 
 import java.util.List;
 
@@ -42,17 +46,35 @@ public class InfiniteScroller extends Scroller {
     @Inject
     CardsGrid content;
 
+    private VerticalLayout container;
+    private Div loadingState;
+    private Div emptyState;
+    private Span resultSummary;
+
     private int currentPage = 0;
     private final int pageSize = 8; // Tamaño de página
     private boolean moreDataAvailable = true;
+    private boolean loading = false;
+    private long totalResults = 0;
+    private int loadedResults = 0;
 
     @PostConstruct
     private void init() {
+        addClassName("alta-products-scroller");
         setHeightFull();
+        getStyle().set("overflow-x", "hidden");
+        getStyle().set("max-width", "100%");
         setupScrollListener();
         alwaysShowScrollbar();
-        setContent(content);
-        loadProducts(currentPage, pageSize);
+        createStates();
+        container = new VerticalLayout(loadingState, emptyState, content);
+        container.setPadding(false);
+        container.setSpacing(false);
+        container.setWidthFull();
+        container.setHeightFull();
+        container.setFlexGrow(1, content);
+        setContent(container);
+        loadProducts(true);
         eventBusService.registerProductSavedListener(event -> {
             // Actualizar la tarjeta con el producto modificado
             updateCard(event.getProduct());
@@ -73,11 +95,13 @@ public class InfiniteScroller extends Scroller {
     private void setupScrollListener() {
         content.getElement().executeJs("""
             var self = this;
-            var parent = this.parentNode;
+            var parent = this.parentNode && this.parentNode.parentNode;
             this.addEventListener("scroll", function(e) {
                 var offset = self.scrollTop + self.clientHeight;
                 if (offset >= self.scrollHeight - 10) {                
-                    parent.$server.loadMoreProducts();
+                    if (parent && parent.$server) {
+                        parent.$server.loadMoreProducts();
+                    }
                 }
             });
         """);
@@ -85,19 +109,32 @@ public class InfiniteScroller extends Scroller {
 
     @ClientCallable
     public void loadMoreProducts() {
-        if (!moreDataAvailable) {
+        if (!moreDataAvailable || loading) {
             return;
         }
 
+        loading = true;
         currentPage++;
-        List<Product> products = productService.getProducts(productFilter, currentPage, pageSize);
+        Page<Product> page = productService.getProductsPaginated(productFilter, currentPage, pageSize);
+        List<Product> products = page.getContent();
+        totalResults = page.getTotalElements();
+
         if (products.isEmpty()) {
             moreDataAvailable = false; // No hay más datos
+            setLoadingVisible(false);
+            updateSummary();
         } else {
             for (Product product : products) {
                 content.add(createCard(product));
             }
+            loadedResults += products.size();
+            moreDataAvailable = loadedResults < totalResults;
+            content.setVisible(true);
+            emptyState.setVisible(false);
+            setLoadingVisible(false);
+            updateSummary();
         }
+        loading = false;
     }
 
     /**
@@ -124,16 +161,42 @@ public class InfiniteScroller extends Scroller {
 
     public void resetScroller() {
         currentPage = 0;
+        loadedResults = 0;
+        totalResults = 0;
+        moreDataAvailable = true;
+        loading = true;
         content.removeAll();
-        loadProducts(currentPage, pageSize);
+        content.setVisible(false);
+        emptyState.setVisible(false);
+        setLoadingVisible(true);
+        loadProducts(false);
     }
 
-    private void loadProducts(int page, int size) {
-        List<Product> products = productService.getProducts(productFilter, page, size);
+    private void loadProducts(boolean initialLoad) {
+        Page<Product> page = productService.getProductsPaginated(productFilter, currentPage, pageSize);
+        List<Product> products = page.getContent();
+        totalResults = page.getTotalElements();
+
+        if (products.isEmpty()) {
+            content.setVisible(false);
+            emptyState.setVisible(true);
+            setLoadingVisible(false);
+            updateSummary();
+            loading = false;
+            return;
+        }
 
         for (Product product : products) {
             content.add(createCard(product));
         }
+
+        loadedResults = products.size();
+        content.setVisible(true);
+        emptyState.setVisible(false);
+        setLoadingVisible(false);
+        moreDataAvailable = loadedResults < totalResults;
+        updateSummary();
+        loading = false;
     }
 
     public void updateCard(Product updated) {
@@ -160,6 +223,13 @@ public class InfiniteScroller extends Scroller {
         this.productFilter = productFilter;
     }
 
+    public Span getResultSummary() {
+        if (resultSummary == null) {
+            resultSummary = new Span();
+        }
+        return resultSummary;
+    }
+
     private Card createCard(Product product) {
         Card card = new Card(product);
         card.addClickListener(e -> {
@@ -168,6 +238,38 @@ public class InfiniteScroller extends Scroller {
             sidebar.open();
         });
         return card;
+    }
+
+    private void createStates() {
+        if (resultSummary == null) {
+            resultSummary = new Span();
+        }
+        resultSummary.addClassName("alta-state-text");
+
+        loadingState = new Div(new Span("Loading products..."));
+        loadingState.addClassName("alta-state-text");
+
+        emptyState = new Div(new Span("No products match the current filters."));
+        emptyState.addClassName("alta-state-text");
+        emptyState.setVisible(false);
+        content.setVisible(false);
+    }
+
+    private void setLoadingVisible(boolean visible) {
+        loadingState.setVisible(visible);
+    }
+
+    private void updateSummary() {
+        if (resultSummary == null) {
+            return;
+        }
+
+        if (totalResults == 0) {
+            resultSummary.setText("No results");
+            return;
+        }
+
+        resultSummary.setText(String.format("Showing %d of %d products", loadedResults, totalResults));
     }
 
 

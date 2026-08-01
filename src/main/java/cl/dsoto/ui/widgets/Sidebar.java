@@ -38,6 +38,7 @@ public class Sidebar extends Section implements HasEnabled, HasTheme {
     private Runnable cancelAction;
 
     public Sidebar() {
+        addClassName("alta-sidebar");
         addClassNames(LumoUtility.Background.BASE, LumoUtility.BoxShadow.MEDIUM, LumoUtility.Display.FLEX, LumoUtility.FlexDirection.COLUMN, LumoUtility.Overflow.HIDDEN,
                 LumoUtility.Position.FIXED, "bottom-0", "top-0", "transition-all", "z-10");
         setMaxWidth(100, Unit.PERCENTAGE);

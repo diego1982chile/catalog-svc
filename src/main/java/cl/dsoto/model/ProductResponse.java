@@ -3,6 +3,7 @@ package cl.dsoto.model;
 import cl.dsoto.data.entities.Price;
 import cl.dsoto.data.entities.Product;
 import cl.dsoto.data.entities.Thumbnail;
+import cl.dsoto.util.ThumbnailUtils;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -39,8 +40,7 @@ public class ProductResponse {
                         .findFirst()
                         .map(Price::getTotal)
                         .orElse(null))
-                .thumbnail(nullSafe(product.getThumbnails()).stream()
-                        .findFirst()
+                .thumbnail(ThumbnailUtils.primaryThumbnail(product.getThumbnails())
                         .map(Thumbnail::getImage)
                         .map(ProductResponse::toBase64)
                         .orElse(null))

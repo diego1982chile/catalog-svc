@@ -61,6 +61,7 @@ src/main/bundles/*
 
 ### Vaadin generated sources
 frontend/generated/
+src/main/frontend/generated/
 vite.generated.ts
 .vaadin-node-tasks.lock
 

@@ -4,7 +4,9 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.applayout.AppLayout;
 import com.vaadin.flow.component.applayout.DrawerToggle;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.html.H1;
+import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.html.Image;
+import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
@@ -21,6 +23,7 @@ import jakarta.annotation.security.RolesAllowed;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import com.vaadin.flow.component.applayout.AppLayout.Section;
 
 @Route("main")
 @RolesAllowed({"ADMIN"})
@@ -30,14 +33,15 @@ public class MainView extends AppLayout { // implements BeforeEnterObserver {
 
     public MainView() {
         DrawerToggle toggle = new DrawerToggle();
+        toggle.addClassName("alta-shell-toggle");
+        toggle.getElement().setAttribute("aria-label", "Toggle navigation");
 
 
-        H1 logo = new H1("Catalog-svc Admin");
-        logo.addClassNames("text-l", "m-m");
-        logo.getStyle().set("font-size", "var(--lumo-font-size-l)")
-                .set("left", "var(--lumo-space-l)").set("margin", "0");
+        Image logo = new Image("images/catalog-svc-logo.svg", "CATALOG-SVC");
+        logo.addClassName("alta-shell-logo");
 
         SideNav nav = new SideNav();
+        nav.addClassName("alta-shell-nav");
 
         nav.addItem(new SideNavItem("Products", "products", VaadinIcon.CART.create()));
         nav.addItem(new SideNavItem("Imports", "imports", VaadinIcon.DATABASE.create()));
@@ -48,32 +52,30 @@ public class MainView extends AppLayout { // implements BeforeEnterObserver {
 
         Scroller scroller = new Scroller(nav);
         scroller.setClassName(LumoUtility.Padding.SMALL);
+        scroller.addClassName("alta-shell-drawer");
         addToDrawer(scroller);
 
         setPrimarySection(Section.NAVBAR);
 
-        addToNavbar(toggle);
-
-        // Crear el contenedor del Navbar
-        HorizontalLayout navbar = new HorizontalLayout();
-        navbar.setWidthFull();
-        navbar.setPadding(true);
-        navbar.setSpacing(true);
-
         Button logout = createLogout();
+        logout.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
 
-        HorizontalLayout header = new HorizontalLayout(logo, logout);
+        Button themeToggle = createThemeToggle();
 
-        header.getElement();
+        HorizontalLayout brand = new HorizontalLayout(toggle, logo);
+        brand.addClassName("alta-shell-brand");
+        brand.setDefaultVerticalComponentAlignment(FlexComponent.Alignment.CENTER);
+        brand.setSpacing(false);
 
+        HorizontalLayout header = new HorizontalLayout(brand, themeToggle, logout);
+        header.addClassName("alta-shell-topbar");
         addToNavbar(header);
 
         header.setDefaultVerticalComponentAlignment(FlexComponent.Alignment.CENTER);
-        header.expand(logo);
+        header.expand(brand);
         header.setWidth("100%");
-        header.addClassNames("py-0", "px-m");
-
-        //addToNavbar(navbar);
+        header.setPadding(true);
+        header.setSpacing(false);
     }
 
 
@@ -98,5 +100,20 @@ public class MainView extends AppLayout { // implements BeforeEnterObserver {
         });
 
         return logout;
+    }
+
+    private Button createThemeToggle() {
+        Button themeToggle = new Button(new Icon(VaadinIcon.ADJUST), event ->
+                UI.getCurrent().getPage().executeJs("""
+                        const nextDarkMode = !(window.CatalogTheme && window.CatalogTheme.isDark());
+                        if (window.CatalogTheme) {
+                          window.CatalogTheme.set(nextDarkMode);
+                        }
+                        """));
+        themeToggle.addClassName("alta-theme-toggle");
+        themeToggle.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
+        themeToggle.setAriaLabel("Toggle theme");
+        themeToggle.setTooltipText("Toggle theme");
+        return themeToggle;
     }
 }

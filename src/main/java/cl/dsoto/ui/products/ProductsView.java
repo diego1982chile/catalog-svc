@@ -8,11 +8,14 @@ import cl.dsoto.ui.widgets.ProductFilters;
 import cl.dsoto.ui.widgets.ProductForm;
 import cl.dsoto.ui.widgets.Sidebar;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.html.H1;
+import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.notification.NotificationVariant;
+import com.vaadin.flow.component.orderedlayout.FlexComponent.Alignment;
+import com.vaadin.flow.component.orderedlayout.FlexComponent.JustifyContentMode;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.Route;
@@ -46,6 +49,9 @@ public class ProductsView extends VerticalLayout { // implements BeforeEnterObse
 
     @PostConstruct
     protected void init() {
+        addClassNames("alta-page", "alta-products-page");
+        setWidthFull();
+        setHeightFull();
         selectedProduct = new Product();
         productFilter = ProductFilter.builder().skus(new HashSet<>()).build();
 
@@ -63,97 +69,44 @@ public class ProductsView extends VerticalLayout { // implements BeforeEnterObse
 
         add(sidebar);
 
-        Button newProduct = new Button("New Product", e -> {
+        Button newProduct = new Button(new Icon(VaadinIcon.PLUS), e -> {
             sidebar.setTitle("New Product");
             productForm.setSelectedProduct(new Product());
             sidebar.open();
         });
+        newProduct.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        newProduct.setTooltipText("Create product");
 
-        HorizontalLayout horizontalLayout = new HorizontalLayout(newProduct);
-        horizontalLayout.getStyle().set("max-width","700px");
         getThemeList().clear();
         getThemeList().add("spacing-s");
-        add(horizontalLayout);
+
+        H1 title = new H1("Products");
+        title.addClassName("m-0");
+        Paragraph subtitle = new Paragraph("Browse, filter and edit catalog entries.");
+        subtitle.addClassNames("m-0", "alta-state-text");
+
+        VerticalLayout titleColumn = new VerticalLayout(title, subtitle);
+        titleColumn.setPadding(false);
+        titleColumn.setSpacing(false);
+        titleColumn.setWidthFull();
+
+        HorizontalLayout header = new HorizontalLayout(titleColumn, newProduct);
+        header.setWidthFull();
+        header.setJustifyContentMode(JustifyContentMode.BETWEEN);
+        header.setAlignItems(Alignment.END);
+        header.addClassName("alta-page-heading");
+        add(header);
 
         infiniteScroller.setProductFilter(productFilter);
         productFilters.setProductFilter(productFilter);
         add(productFilters, infiniteScroller);
+        setFlexGrow(1, infiniteScroller);
     }
 
 
 
     public ProductsView() {
 
-    }
-
-    private boolean matchesTerm(String value, String searchTerm) {
-        return value.toLowerCase().contains(searchTerm.toLowerCase());
-    }
-
-    public void showErrorNotification(String message) {
-        // Crea un ícono de información
-        Icon infoIcon = new Icon(VaadinIcon.INFO_CIRCLE);
-        infoIcon.setColor("white");
-        // Ajusta el tamaño del ícono (ej. 32px x 32px)
-        infoIcon.setSize("32px");
-
-        // Crea el mensaje de texto
-        Span messageText = new Span(message);
-
-        // Combina el ícono y el mensaje en un HorizontalLayout
-        HorizontalLayout layout = new HorizontalLayout(infoIcon, messageText);
-        layout.setAlignItems(Alignment.CENTER);  // Alinea el ícono y el texto verticalmente
-
-        // Establece un ancho fijo para el layout
-        layout.setWidth("300px");
-
-        // Crea la notificación
-        Notification notification = new Notification(layout);
-
-        // Añade un tema de "contraste" para que se destaque como informativa
-        notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
-
-        // Configura la duración en milisegundos
-        notification.setDuration(3000);
-
-        // Muestra la notificación en el centro de la pantalla
-        notification.setPosition(Notification.Position.TOP_END);
-
-        // Muestra la notificación
-        notification.open();
-    }
-
-    public void showInfoNotification(String message) {
-        // Crea un ícono de información
-        Icon infoIcon = new Icon(VaadinIcon.INFO_CIRCLE);
-        infoIcon.setColor("white");
-        // Ajusta el tamaño del ícono (ej. 32px x 32px)
-        infoIcon.setSize("32px");
-
-        // Crea el mensaje de texto
-        Span messageText = new Span(message);
-
-        // Combina el ícono y el mensaje en un HorizontalLayout
-        HorizontalLayout layout = new HorizontalLayout(infoIcon, messageText);
-        layout.setAlignItems(Alignment.CENTER);  // Alinea el ícono y el texto verticalmente
-
-        // Establece un ancho fijo para el layout
-        layout.setWidth("300px");
-
-        // Crea la notificación
-        Notification notification = new Notification(layout);
-
-        // Añade un tema de "contraste" para que se destaque como informativa
-        notification.addThemeVariants(NotificationVariant.LUMO_PRIMARY);
-
-        // Configura la duración en milisegundos
-        notification.setDuration(3000);
-
-        // Muestra la notificación en el centro de la pantalla
-        notification.setPosition(Notification.Position.TOP_END);
-
-        // Muestra la notificación
-        notification.open();
     }
 
     public InfiniteScroller initializeScroller() {

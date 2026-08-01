@@ -85,6 +85,7 @@ public class DatabaseInitializer {
             Thumbnail thumbnail = Thumbnail.builder()
                     .name(product.getName().replace(" ", "_").concat("_1"))
                     .image(image)
+                    .primaryImage(true)
                     .build();
             product.setThumbnails(Collections.singletonList(thumbnail));
 

@@ -11,8 +11,6 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
-import java.sql.Blob;
-
 @Data
 @Builder
 @AllArgsConstructor
@@ -28,6 +26,8 @@ public class Thumbnail implements Serializable {
     private String name;
 
     byte[] image;
+
+    private Boolean primaryImage;
 
     private String imageBase64;
 }

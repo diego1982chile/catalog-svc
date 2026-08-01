@@ -1,0 +1,755 @@
+@import url('./components/breadcrumb.css');
+@import url('./components/dialog.css');
+@import url('./components/input-group.css');
+@import url('./components/key-value-pairs.css');
+@import url('./components/list.css');
+@import url('./components/stepper.css');
+@import url('./components/upload.css');
+@import url('themes/compact.css');
+@import url('./accessibility.css');
+@import url('./background.css');
+@import url('./border.css');
+@import url('./flexbox-grid.css');
+@import url('./layout.css');
+@import url('./main-layout.css');
+@import url('./spacing.css');
+@import url('./transforms.css');
+@import url('./typography.css');
+
+.hoverable {
+    padding: 1em;
+    background-color: white;
+    transition: background-color 0.3s;
+    cursor: pointer;
+}
+
+.hoverable:hover {
+    background-color: #f0f0f0;
+}
+
+html {
+  --alta-font-family: "Helvetica Neue", Helvetica, Arial, "Lucida Grande", sans-serif;
+  --lumo-font-family: var(--alta-font-family);
+  --lumo-base-color: #ffffff;
+  --lumo-primary-color: #0572ce;
+  --lumo-primary-text-color: #005da8;
+  --lumo-primary-color-10pct: rgba(5, 114, 206, 0.10);
+  --lumo-primary-color-50pct: rgba(5, 114, 206, 0.50);
+  --lumo-body-text-color: #1f2937;
+  --lumo-secondary-text-color: rgba(31, 41, 55, 0.68);
+  --lumo-tertiary-text-color: rgba(31, 41, 55, 0.50);
+  --lumo-disabled-text-color: rgba(31, 41, 55, 0.36);
+  --lumo-contrast-5pct: #f6f8fa;
+  --lumo-contrast-10pct: #e8edf2;
+  --lumo-contrast-20pct: #d2dbe4;
+  --lumo-contrast-30pct: #b4c1cd;
+  --lumo-contrast-60pct: #5b6979;
+  --lumo-contrast-80pct: #334155;
+  --lumo-border-radius-s: 3px;
+  --lumo-border-radius-m: 4px;
+  --lumo-border-radius-l: 6px;
+  --lumo-box-shadow-xs: 0 1px 2px rgba(31, 41, 55, 0.06);
+  --lumo-box-shadow-s: 0 3px 8px rgba(31, 41, 55, 0.09);
+  --alta-accent-color: #4f7d1f;
+  --alta-warning-color: #b36b00;
+  --alta-surface-border: #d6dde5;
+  --alta-app-background: #f4f6f8;
+  --alta-shell-background: #ffffff;
+  --alta-drawer-background: #fbfcfd;
+  --alta-header-background: #eef3f7;
+  --alta-hover-background: #edf5fc;
+  background: var(--alta-app-background);
+  color: var(--lumo-body-text-color);
+  font-family: var(--alta-font-family);
+  font-size: 14px;
+}
+
+body {
+  background: var(--alta-app-background);
+  font-family: var(--alta-font-family);
+}
+
+body,
+button,
+input,
+textarea,
+select,
+vaadin-app-layout,
+vaadin-button,
+vaadin-combo-box,
+vaadin-date-picker,
+vaadin-date-time-picker,
+vaadin-grid,
+vaadin-integer-field,
+vaadin-login-form,
+vaadin-menu-bar,
+vaadin-multi-select-combo-box,
+vaadin-number-field,
+vaadin-password-field,
+vaadin-select,
+vaadin-side-nav,
+vaadin-tabs,
+vaadin-text-area,
+vaadin-text-field,
+vaadin-time-picker {
+  font-family: var(--alta-font-family);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: var(--lumo-body-text-color);
+  font-family: var(--alta-font-family);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+html[theme~="dark"] {
+  --lumo-base-color: #111827;
+  --lumo-primary-color: #4aa3ff;
+  --lumo-primary-text-color: #8cc8ff;
+  --lumo-primary-color-10pct: rgba(74, 163, 255, 0.14);
+  --lumo-primary-color-50pct: rgba(74, 163, 255, 0.50);
+  --lumo-body-text-color: #f3f4f6;
+  --lumo-secondary-text-color: rgba(243, 244, 246, 0.72);
+  --lumo-tertiary-text-color: rgba(243, 244, 246, 0.54);
+  --lumo-disabled-text-color: rgba(243, 244, 246, 0.36);
+  --lumo-contrast-5pct: #172033;
+  --lumo-contrast-10pct: #223047;
+  --lumo-contrast-20pct: #33435c;
+  --lumo-contrast-30pct: #495a73;
+  --lumo-contrast-60pct: #9aa8ba;
+  --lumo-contrast-80pct: #d4dbe5;
+  --lumo-box-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.26);
+  --lumo-box-shadow-s: 0 3px 8px rgba(0, 0, 0, 0.34);
+  --alta-accent-color: #9abf55;
+  --alta-warning-color: #f2b44d;
+  --alta-surface-border: #2e3b4f;
+  --alta-app-background: #0f1624;
+  --alta-shell-background: #141c2a;
+  --alta-drawer-background: #111827;
+  --alta-header-background: #1c2637;
+  --alta-hover-background: #182b42;
+}
+
+html[theme~="dark"] body {
+  background: var(--alta-app-background);
+}
+
+.alta-page,
+.login-view {
+  background: var(--alta-app-background);
+  box-sizing: border-box;
+}
+
+.alta-page {
+  padding: var(--lumo-space-l);
+  overflow: auto;
+}
+
+.alta-page-heading {
+  border-bottom: 1px solid var(--alta-surface-border);
+  gap: var(--lumo-space-xs);
+  padding-bottom: var(--lumo-space-m);
+}
+
+.alta-page-heading h1 {
+  color: var(--lumo-body-text-color);
+  font-size: var(--lumo-font-size-xxl);
+  font-weight: 600;
+  letter-spacing: 0;
+  margin: 0;
+}
+
+.alta-page-heading p {
+  color: var(--lumo-secondary-text-color);
+  margin: 0;
+}
+
+.alta-error-page {
+  background: var(--alta-app-background);
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: var(--lumo-space-l);
+}
+
+.alta-message-panel {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-m);
+  max-width: 440px;
+  padding: var(--lumo-space-xl);
+  width: min(100%, 440px);
+}
+
+.alta-error-code {
+  color: var(--lumo-primary-text-color);
+  font-size: var(--lumo-font-size-s);
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.alta-error-title {
+  font-size: var(--lumo-font-size-xxl);
+  line-height: 1.15;
+}
+
+.alta-error-actions {
+  flex-wrap: wrap;
+  gap: var(--lumo-space-s);
+}
+
+.alta-home-overview {
+  max-width: 56rem;
+  padding-top: var(--lumo-space-s);
+}
+
+.alta-home-metric-value {
+  display: block;
+  font-size: var(--lumo-font-size-xxxl);
+  font-weight: 700;
+  line-height: 1;
+  margin-block: var(--lumo-space-xs);
+}
+
+.alta-action-title,
+.alta-overview-title {
+  color: var(--lumo-body-text-color);
+  font-size: var(--lumo-font-size-m);
+  font-weight: 600;
+}
+
+.alta-home .alta-card {
+  justify-content: center;
+}
+
+.alta-card-row {
+  align-items: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lumo-space-m);
+}
+
+.alta-card-row > * {
+  flex: 1 1 280px;
+}
+
+.alta-card,
+.alta-panel {
+  background: var(--lumo-base-color);
+  border: 1px solid var(--alta-surface-border);
+  border-radius: 6px;
+  box-shadow: var(--lumo-box-shadow-xs);
+  box-sizing: border-box;
+}
+
+.alta-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-s);
+  min-width: 240px;
+  padding: var(--lumo-space-l);
+  width: 100%;
+}
+
+.alta-metric-card {
+  border-top: 3px solid var(--lumo-primary-color);
+}
+
+.alta-action-card {
+  border-top: 3px solid var(--alta-accent-color);
+}
+
+.alta-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-m);
+  max-width: 420px;
+  padding: var(--lumo-space-xl);
+  width: min(100%, 420px);
+}
+
+.alta-login-panel {
+  border-top: 4px solid var(--lumo-primary-color);
+  box-sizing: border-box;
+  max-width: 420px;
+  position: relative;
+  width: min(100%, 420px);
+}
+
+.alta-login-theme-toggle {
+  background: var(--lumo-base-color);
+  border: 1px solid var(--alta-surface-border);
+  box-shadow: var(--lumo-box-shadow-xs);
+  height: 34px;
+  margin: 0;
+  position: absolute;
+  right: var(--lumo-space-l);
+  top: var(--lumo-space-l);
+  width: 34px;
+  z-index: 10;
+}
+
+.alta-shell-topbar {
+  background: var(--alta-shell-background);
+  border-bottom: 1px solid var(--alta-surface-border);
+  box-shadow: 0 1px 2px rgba(31, 41, 55, 0.04);
+  gap: var(--lumo-space-s);
+  min-height: 56px;
+  padding-inline-end: var(--lumo-space-l);
+}
+
+.alta-shell-toggle {
+  color: var(--lumo-contrast-60pct);
+  margin-inline-end: var(--lumo-space-xs);
+}
+
+.alta-shell-brand {
+  align-items: center;
+  gap: var(--lumo-space-xs);
+}
+
+.alta-shell-logo {
+  display: block;
+  height: 34px;
+  object-fit: contain;
+  width: 166px;
+}
+
+html[theme~="dark"] .alta-shell-logo {
+  filter: invert(1) brightness(1.45);
+}
+
+.alta-shell-drawer {
+  background: var(--alta-drawer-background);
+  border-right: 1px solid var(--alta-surface-border);
+  height: 100%;
+}
+
+.alta-shell-nav {
+  --vaadin-side-nav-item-border-radius: 4px;
+  --vaadin-side-nav-item-padding: 0.45rem 0.75rem;
+  color: var(--lumo-body-text-color);
+  font-family: var(--alta-font-family);
+  font-size: var(--lumo-font-size-m);
+}
+
+.alta-shell-nav vaadin-side-nav-item::part(link) {
+  border-left: 3px solid transparent;
+  font-family: var(--alta-font-family);
+  font-size: var(--lumo-font-size-m);
+  min-height: 38px;
+}
+
+.alta-shell-nav vaadin-side-nav-item[current]::part(link) {
+  background: var(--alta-hover-background);
+  border-left-color: var(--lumo-primary-color);
+  color: var(--lumo-primary-text-color);
+  font-weight: 600;
+}
+
+.alta-user-menu vaadin-menu-bar-button {
+  color: var(--lumo-body-text-color);
+  font-weight: 500;
+  padding-inline: var(--lumo-space-s);
+}
+
+.alta-user-menu {
+  margin-inline-end: var(--lumo-space-s);
+}
+
+.alta-theme-toggle {
+  --lumo-button-size: 34px;
+  color: var(--lumo-contrast-60pct);
+  margin-inline-end: var(--lumo-space-xs);
+}
+
+.alta-theme-toggle:hover {
+  background: var(--lumo-primary-color-10pct);
+  color: var(--lumo-primary-text-color);
+}
+
+.alta-login-page {
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: var(--lumo-space-l);
+}
+
+.alta-login-title {
+  margin: 0;
+  font-size: var(--lumo-font-size-xxl);
+  font-weight: 600;
+}
+
+.alta-login-subtitle {
+  margin: 0;
+  color: var(--lumo-secondary-text-color);
+}
+
+vaadin-login-form {
+  background: transparent;
+  width: 100%;
+}
+
+vaadin-login-form-wrapper {
+  background: transparent;
+}
+
+vaadin-login-form-wrapper::part(form) {
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+
+vaadin-login-form-wrapper::part(form-title) {
+  color: var(--lumo-body-text-color);
+  font-size: var(--lumo-font-size-l);
+  font-weight: 600;
+}
+
+.alta-shell-logo-text {
+  margin: 0;
+  font-size: var(--lumo-font-size-l);
+  font-weight: 600;
+}
+
+.alta-toolbar {
+  align-items: flex-end;
+  display: flex;
+  gap: var(--lumo-space-m);
+}
+
+.alta-toolbar > * {
+  flex: 1 1 auto;
+}
+
+.alta-imports-page {
+  gap: var(--lumo-space-m);
+  height: calc(100vh - 56px);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.alta-import-shell {
+  box-sizing: border-box;
+  gap: 0;
+  max-width: none;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+  width: 100%;
+}
+
+.alta-import-tabs {
+  border-bottom: 1px solid var(--alta-surface-border);
+  padding-inline: var(--lumo-space-m);
+}
+
+.alta-import-content {
+  box-sizing: border-box;
+  min-height: 0;
+  overflow: hidden;
+  padding: var(--lumo-space-m);
+  width: 100%;
+}
+
+.alta-import-view {
+  gap: var(--lumo-space-m);
+  min-height: 0;
+}
+
+.alta-import-upload-panel,
+.alta-import-preview-panel,
+.alta-import-empty-panel {
+  box-sizing: border-box;
+  max-width: none;
+  width: 100%;
+}
+
+.alta-import-upload-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-s);
+  padding: var(--lumo-space-m);
+}
+
+.alta-import-preview-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+}
+
+.alta-import-empty-panel {
+  padding: var(--lumo-space-l);
+}
+
+.alta-import-section-title {
+  color: var(--lumo-body-text-color);
+  font-size: var(--lumo-font-size-m);
+  font-weight: 600;
+}
+
+.alta-import-upload {
+  width: 100%;
+}
+
+.alta-import-template-link {
+  align-self: flex-start;
+  text-decoration: none;
+}
+
+.alta-import-toolbar {
+  border-bottom: 1px solid var(--alta-surface-border);
+  box-sizing: border-box;
+  gap: var(--lumo-space-m);
+  padding: var(--lumo-space-s) var(--lumo-space-m);
+}
+
+.alta-import-feedback {
+  border-radius: var(--lumo-border-radius-s);
+  box-sizing: border-box;
+  font-size: var(--lumo-font-size-s);
+  font-weight: 600;
+  line-height: 1.2;
+  max-width: 42ch;
+  padding: 7px 10px;
+}
+
+.alta-import-feedback.is-success {
+  background: color-mix(in srgb, var(--lumo-success-color) 10%, transparent);
+  color: var(--lumo-success-text-color);
+}
+
+.alta-import-feedback.is-error {
+  background: color-mix(in srgb, var(--lumo-error-color) 10%, transparent);
+  color: var(--lumo-error-text-color);
+}
+
+.alta-import-grid {
+  min-height: 0;
+}
+
+.alta-import-grid::part(import-row-error) {
+  background: color-mix(in srgb, var(--lumo-error-color) 5%, transparent);
+}
+
+.alta-import-grid::part(import-cell-error) {
+  color: var(--lumo-error-text-color);
+  font-weight: 600;
+}
+
+.alta-import-grid::part(import-cell-muted) {
+  color: var(--lumo-secondary-text-color);
+}
+
+.alta-import-status {
+  border-radius: var(--lumo-border-radius-s);
+  box-sizing: border-box;
+  display: inline-flex;
+  font-size: var(--lumo-font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1;
+  padding: 5px 8px;
+  text-transform: uppercase;
+}
+
+.alta-import-status.is-valid {
+  background: color-mix(in srgb, var(--lumo-success-color) 12%, transparent);
+  color: var(--lumo-success-text-color);
+}
+
+.alta-import-status.is-error {
+  background: color-mix(in srgb, var(--lumo-error-color) 12%, transparent);
+  color: var(--lumo-error-text-color);
+}
+
+.alta-thumbnail-gallery {
+  align-items: stretch;
+  display: grid;
+  gap: var(--lumo-space-m);
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  width: 100%;
+}
+
+.alta-thumbnail-tile {
+  background: var(--lumo-base-color);
+  border: 1px solid var(--alta-surface-border);
+  border-radius: var(--lumo-border-radius-m);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-xs);
+  min-width: 0;
+  padding: var(--lumo-space-s);
+  position: relative;
+}
+
+.alta-thumbnail-tile.is-primary {
+  border-color: var(--lumo-primary-color);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--lumo-primary-color) 28%, transparent);
+}
+
+.alta-thumbnail-image {
+  aspect-ratio: 4 / 3;
+  background: var(--lumo-contrast-5pct);
+  border-radius: var(--lumo-border-radius-s);
+  overflow: hidden;
+  width: 100%;
+}
+
+.alta-thumbnail-actions {
+  background: color-mix(in srgb, var(--lumo-base-color) 88%, transparent);
+  border-radius: var(--lumo-border-radius-s);
+  position: absolute;
+  right: var(--lumo-space-xs);
+  top: var(--lumo-space-xs);
+}
+
+.alta-thumbnail-label {
+  color: var(--lumo-body-text-color);
+  font-size: var(--lumo-font-size-s);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.alta-thumbnail-primary-badge {
+  align-self: flex-start;
+}
+
+.alta-products-page {
+  gap: var(--lumo-space-m);
+  height: calc(100vh - 56px);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.alta-filter-panel {
+  box-sizing: border-box;
+  max-width: none;
+  padding: var(--lumo-space-m);
+  width: 100%;
+}
+
+.alta-filter-footer {
+  border-top: 1px solid var(--alta-surface-border);
+  padding-top: var(--lumo-space-s);
+}
+
+.alta-products-scroller {
+  background: transparent;
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  max-width: 100%;
+  min-height: 0;
+  min-width: 0;
+  overflow-x: hidden;
+  width: 100%;
+}
+
+.alta-products-grid {
+  align-items: stretch;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 0;
+  min-width: 0;
+  overflow-x: hidden;
+  padding: var(--lumo-space-xs);
+  width: 100%;
+}
+
+.alta-product-card {
+  background: var(--lumo-base-color);
+  border: 1px solid var(--alta-surface-border);
+  border-radius: 6px;
+  box-shadow: var(--lumo-box-shadow-xs);
+  box-sizing: border-box;
+  cursor: pointer;
+  gap: var(--lumo-space-s);
+  min-width: 0;
+  padding: var(--lumo-space-m);
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.alta-product-card:hover {
+  background: var(--lumo-base-color);
+  border-color: var(--lumo-primary-color-50pct);
+  box-shadow: var(--lumo-box-shadow-s);
+}
+
+.alta-product-title {
+  color: var(--lumo-body-text-color);
+  font-size: var(--lumo-font-size-m);
+  font-weight: 600;
+  line-height: 1.25;
+  margin: 0;
+  min-height: 1.25em;
+}
+
+.alta-product-meta {
+  align-items: center;
+  gap: var(--lumo-space-xs);
+  min-width: 0;
+}
+
+.alta-product-badge {
+  max-width: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.alta-product-price {
+  color: var(--lumo-body-text-color);
+  font-size: var(--lumo-font-size-s);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.alta-product-image-row {
+  margin-inline: calc(var(--lumo-space-m) * -1);
+  width: calc(100% + (var(--lumo-space-m) * 2));
+}
+
+.alta-product-description {
+  color: var(--lumo-secondary-text-color);
+  display: -webkit-box;
+  font-size: var(--lumo-font-size-s);
+  line-height: 1.35;
+  min-height: 2.7em;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.alta-sidebar {
+  background: var(--lumo-base-color);
+  border-left: 1px solid var(--alta-surface-border);
+}
+
+.alta-form-shell {
+  gap: var(--lumo-space-m);
+  width: 100%;
+}
+
+.alta-form-tabs {
+  border-bottom: 1px solid var(--alta-surface-border);
+  margin-bottom: var(--lumo-space-s);
+  padding-bottom: var(--lumo-space-xs);
+}
+
+.alta-form-section {
+  width: 100%;
+}
+
+.alta-state-text {
+  color: var(--lumo-secondary-text-color);
+}

@@ -3,6 +3,7 @@ package cl.dsoto.ui.widgets;
 import cl.dsoto.data.entities.Price;
 import cl.dsoto.data.entities.Product;
 import cl.dsoto.data.entities.Thumbnail;
+import cl.dsoto.util.ThumbnailUtils;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Image;
@@ -10,7 +11,6 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.server.StreamResource;
-import com.vaadin.flow.theme.lumo.LumoUtility;
 
 import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
@@ -38,18 +38,8 @@ public class Card extends VerticalLayout {
     public Card(String titleText) {
         this.titleText = titleText;
         title.setText(titleText);
-        this.addClassName("hoverable");
-        title.addClassNames(LumoUtility.Background.CONTRAST_5,
-                LumoUtility.TextColor.PRIMARY, LumoUtility.Padding.SMALL,
-                LumoUtility.Border.BOTTOM,
-                LumoUtility.BorderColor.CONTRAST_10);
-        div.addClassNames(LumoUtility.Display.FLEX,
-                LumoUtility.FlexDirection.COLUMN, LumoUtility.Border.ALL,
-                LumoUtility.BorderColor.CONTRAST_10,
-                LumoUtility.BorderRadius.SMALL,
-                LumoUtility.BoxShadow.SMALL);
-        content.addClassNames(LumoUtility.Flex.GROW,
-                LumoUtility.Padding.SMALL);
+        this.addClassNames("hoverable", "alta-product-card");
+        title.addClassName("alta-product-title");
         add(title, thumbnail);
     }
 
@@ -57,15 +47,19 @@ public class Card extends VerticalLayout {
         this(product.getName());
         this.product = product;
         HorizontalLayout horizontalLayout = new HorizontalLayout();
+        horizontalLayout.addClassName("alta-product-meta");
         Optional<Price> price = nullSafe(product.getPrices()).stream().filter(e -> e.isValid()).findFirst();
         // Crear el formateador para Chile
         NumberFormat formatoCLP = NumberFormat.getCurrencyInstance(new Locale("es", "CL"));
 
         Span categorySpan = new Span(product.getCategory().getName());
         categorySpan.getElement().getThemeList().add("badge");
+        categorySpan.addClassName("alta-product-badge");
         Span subcategorySpan = new Span(product.getSubcategory().getName());
         subcategorySpan.getElement().getThemeList().add("badge");
+        subcategorySpan.addClassName("alta-product-badge");
         Span priceSpan = new Span(price.isPresent() ? formatoCLP.format(price.get().getTotal()) : formatoCLP.format(BigDecimal.ZERO));
+        priceSpan.addClassName("alta-product-price");
         //horizontalLayout.setJustifyContentMode(JustifyContentMode.BETWEEN);
         Div spacer = new Div();
         horizontalLayout.setFlexGrow(1, spacer);
@@ -73,15 +67,17 @@ public class Card extends VerticalLayout {
         horizontalLayout.setWidthFull();
         add(horizontalLayout);
         add(createThumbnailRenderer(product));
-        add(product.getDescription());
+
+        Span description = new Span(product.getDescription());
+        description.addClassName("alta-product-description");
+        add(description);
     }
 
     private static HorizontalLayout createThumbnailRenderer(Product product) {
 
-        Optional<Thumbnail> thumbnail = nullSafe(product.getThumbnails()).stream()
-                .filter(t -> t.getImage() != null && t.getImage().length > 0)
-                .findFirst();
+        Optional<Thumbnail> thumbnail = ThumbnailUtils.primaryThumbnail(product.getThumbnails());
         HorizontalLayout horizontalLayout = new HorizontalLayout();
+        horizontalLayout.addClassName("alta-product-image-row");
         if (thumbnail.isPresent()) {
             StreamResource resource = new StreamResource("fileName",
                     () -> new ByteArrayInputStream(thumbnail.get().getImage()));
